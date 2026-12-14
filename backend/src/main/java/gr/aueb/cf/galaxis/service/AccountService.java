@@ -1,6 +1,7 @@
 package gr.aueb.cf.galaxis.service;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.dto.AccountUpdateDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
@@ -8,6 +9,7 @@ import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
 import gr.aueb.cf.galaxis.model.Role;
+import gr.aueb.cf.galaxis.model.StoredFile;
 import gr.aueb.cf.galaxis.model.TechnologySkill;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.model.UserTechnology;
@@ -30,7 +32,8 @@ import java.util.Objects;
 @Slf4j
 public class AccountService implements IAccountService {
     private final UserRepository userRepository;
-    private final ImageFiles imageFiles;
+    private final UploadedFiles uploadedFiles;
+    private final IFileStorageService fileStorageService;
     private final Mapper mapper;
     private final CodeListValueRepository codeListValueRepository;
     private final TechnologyChoices technologyChoices;
@@ -41,7 +44,7 @@ public class AccountService implements IAccountService {
     public UserReadOnlyDTO changeAvatar(User viewer, MultipartFile file)
             throws EntityNotFoundException, EntityInvalidArgumentException {
         User user = me(viewer);
-        user.changeAvatar(imageFiles.replace(user.getAvatarPath(), file, "Avatar"));
+        user.changeAvatar(uploadedFiles.replaceImage(user.getAvatarPath(), file, "Avatar"));
         log.info("Avatar changed for {}", user.getUuid());
         return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));
     }
@@ -50,10 +53,48 @@ public class AccountService implements IAccountService {
     @Transactional(rollbackFor = EntityNotFoundException.class)
     public UserReadOnlyDTO removeAvatar(User viewer) throws EntityNotFoundException {
         User user = me(viewer);
-        imageFiles.remove(user.getAvatarPath());
+        uploadedFiles.remove(user.getAvatarPath());
         user.changeAvatar(null);
         return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));
     }
+
+    // βιογραφικό
+
+    @Override
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class,
+            EntityInvalidStateException.class })
+    public UserReadOnlyDTO changeCv(User viewer, MultipartFile file)
+            throws EntityNotFoundException, EntityInvalidArgumentException, EntityInvalidStateException {
+        User user = me(viewer);
+        user.changeCv(uploadedFiles.replaceCv(user.getCv(), file));
+        log.info("CV changed for {}", user.getUuid());
+        return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidStateException.class })
+    public UserReadOnlyDTO removeCv(User viewer) throws EntityNotFoundException, EntityInvalidStateException {
+        User user = me(viewer);
+        StoredFile cv = user.getCv();
+        if (cv != null) {
+            uploadedFiles.remove(cv.storagePath());
+            user.changeCv(null);
+            log.info("CV removed for {}", user.getUuid());
+        }
+        return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CvDownload getCv(User viewer) throws EntityNotFoundException {
+        StoredFile cv = me(viewer).getCv();
+        if (cv == null) {
+            throw new EntityNotFoundException("Cv", "There is no CV in your account");
+        }
+        return new CvDownload(cv.fileName(), cv.sizeBytes(), fileStorageService.load(cv.storagePath()));
+    }
+
+    // στοιχεία
 
     @Override
     @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class })

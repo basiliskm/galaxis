@@ -95,6 +95,20 @@ describe('AuthService', () => {
     expect(auth.loggedIn()).toBe(false);
   });
 
+  it('registers as JSON, or as multipart when there is a CV', async () => {
+    const { auth, http } = create();
+    const request = { username: 'maria' } as never;
+
+    auth.register(request).subscribe();
+    expect(http.expectOne(`${environment.apiUrl}/auth/register`).request.body).toEqual(request);
+
+    const cv = new File(['%PDF-1.7'], 'maria.pdf', { type: 'application/pdf' });
+    auth.register(request, cv).subscribe();
+    const body = http.expectOne(`${environment.apiUrl}/auth/register`).request.body as FormData;
+    expect(JSON.parse(await (body.get('data') as Blob).text())).toEqual(request);
+    expect((body.get('cv') as File).name).toBe('maria.pdf');
+  });
+
   it('restores a valid session on start', () => {
     localStorage.setItem(TOKEN_STORAGE_KEY, fakeToken(3600));
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(MARIA));

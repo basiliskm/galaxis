@@ -27,9 +27,12 @@ export class ApplicationService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  apply(jobUuid: string, cv: File, coverLetter: string): Observable<ApplicationDetail> {
+  // Χωρίς αρχείο ο server παίρνει το βιογραφικό του λογαριασμού.
+  apply(jobUuid: string, cv: File | null, coverLetter: string): Observable<ApplicationDetail> {
     const form = new FormData();
-    form.append('cv', cv, cv.name);
+    if (cv) {
+      form.append('cv', cv, cv.name);
+    }
     if (coverLetter.trim()) {
       form.append('coverLetter', coverLetter.trim());
     }

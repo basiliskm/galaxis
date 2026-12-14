@@ -25,6 +25,7 @@ import gr.aueb.cf.galaxis.repository.ApplicationRepository;
 import gr.aueb.cf.galaxis.repository.ApplicationRepository.StatusCount;
 import gr.aueb.cf.galaxis.repository.JobPostingRepository;
 import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
+import gr.aueb.cf.galaxis.repository.UserRepository;
 import gr.aueb.cf.galaxis.specification.JobSpecification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +53,7 @@ public class ApplicationService implements IApplicationService {
     private final ApplicationRepository applicationRepository;
     private final JobPostingRepository postingRepository;
     private final RecruiterProfileRepository recruiterProfileRepository;
+    private final UserRepository userRepository;
     private final IFileStorageService fileStorageService;
     private final Mapper mapper;
     private final Clock clock;
@@ -70,7 +72,7 @@ public class ApplicationService implements IApplicationService {
             throw alreadyApplied();
         }
 
-        StoredFile stored = fileStorageService.storeCv(cv);
+        StoredFile stored = cv != null && !cv.isEmpty() ? fileStorageService.storeCv(cv) : copyOfAccountCv(candidate);
         deleteUnlessCommitted(stored);
 
         Application application = Application.apply(candidate, posting, stored, coverLetter, today());
@@ -278,6 +280,15 @@ public class ApplicationService implements IApplicationService {
         applicationRepository.findAllByPostingAndStatusIn(posting, ApplicationStatus.ACTIVE)
                 .forEach(Application::rejectBecausePositionFilled);
         log.info("Job posting uuid={} is filled; remaining applications rejected", posting.getUuid());
+    }
+
+    // Χωρίς αρχείο στην αίτηση, πάει το βιογραφικό του λογαριασμού, σε δικό της αντίγραφο.
+    private StoredFile copyOfAccountCv(User candidate) throws EntityInvalidArgumentException, EntityNotFoundException {
+        StoredFile accountCv = userRepository.findByUuid(candidate.getUuid()).map(User::getCv).orElse(null);
+        if (accountCv == null) {
+            throw new EntityInvalidArgumentException("Cv", "A CV is required");
+        }
+        return fileStorageService.copyCv(accountCv);
     }
 
     private void deleteUnlessCommitted(StoredFile stored) {

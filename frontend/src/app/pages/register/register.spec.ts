@@ -220,8 +220,19 @@ describe('Register', () => {
       confirmPassword: 'Str0ng!pass',
       verificationToken: 'token-1',
       language: 'en',
-    });
+    }, null);
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { registered: 1 }, state: { username: 'maria_p' } });
+  });
+
+  it('sends the CV chosen in the details with the registration', () => {
+    const { page, register, toPasswordStep, setPasswords } = render();
+    const cv = new File(['%PDF-1.7'], 'maria.pdf', { type: 'application/pdf' });
+    page.cv.set(cv);
+    toPasswordStep();
+
+    setPasswords('Str0ng!pass', 'Str0ng!pass');
+
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ username: 'maria_p' }), cv);
   });
 
   it('marks the field the server refused before any code is sent', () => {
@@ -255,7 +266,7 @@ describe('Register', () => {
     expect(verify).toHaveBeenCalledOnce();
 
     setPasswords('Str0ng!pass', 'Str0ng!pass');
-    expect(register).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'maria_p2', verificationToken: 'token-1', language: 'en' }));
+    expect(register).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'maria_p2', verificationToken: 'token-1', language: 'en' }), null);
   });
 
   it('starts again with a new code when the confirmation has expired', () => {

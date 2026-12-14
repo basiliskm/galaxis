@@ -62,7 +62,9 @@ public class Mapper {
                 ucodeOf(user.getCity()),
                 user.getTechnologies().stream().map(this::mapToTechnologySkillDTO).toList(),
                 mapToUserCompanyDTO(user.getRecruiterProfile()),
-                FileStorageService.imageName(user.getAvatarPath()));
+                FileStorageService.imageName(user.getAvatarPath()),
+                user.getCv() == null ? null : user.getCv().fileName(),
+                user.getCv() == null ? null : user.getCv().sizeBytes());
     }
 
     public UserCompanyDTO mapToUserCompanyDTO(RecruiterProfile profile) {

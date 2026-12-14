@@ -76,6 +76,7 @@ class UserServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Spy private Mapper mapper;
     @Mock private ApplicationEventPublisher events;
+    @Mock private UploadedFiles uploadedFiles;
 
     private UserService userService;
 
@@ -99,7 +100,7 @@ class UserServiceTest {
     void setUp() {
         userService = new UserService(userRepository, recruiterProfileRepository, companyRepository,
                 codeListService, loginHistory, verificationService, passwordEncoder, mapper, events,
-                new TechnologyChoices(codeListService), CLOCK);
+                new TechnologyChoices(codeListService), CLOCK, uploadedFiles);
     }
 
     private static CandidateRegisterDTO candidate(String username, String email) {

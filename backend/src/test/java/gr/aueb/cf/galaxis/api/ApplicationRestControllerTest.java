@@ -32,7 +32,6 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -82,11 +81,13 @@ class ApplicationRestControllerTest {
     }
 
     @Test
-    void withoutACvTheRequestIs400() throws Exception {
+    void withoutACvTheServiceGetsNoFileAndUsesTheAccountCv() throws Exception {
+        when(applicationService.apply(eq(JOB), isNull(), eq("Hello"), any())).thenReturn(SUBMITTED);
+
         mockMvc.perform(multipart("/api/jobs/{uuid}/applications", JOB).param("coverLetter", "Hello"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("MISSING_FILE"));
-        verify(applicationService, never()).apply(any(), any(), any(), any());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cvFileName").value("cv.pdf"));
+        verify(applicationService).apply(eq(JOB), isNull(), eq("Hello"), any());
     }
 
     @Test

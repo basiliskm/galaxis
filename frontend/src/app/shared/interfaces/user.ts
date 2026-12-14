@@ -20,6 +20,9 @@ export interface User {
   technologies?: TechnologySkill[];
   company?: UserCompany | null;
   avatar?: string | null;
+  // Το βιογραφικό του λογαριασμού (μόνο υποψήφιοι)· το προτείνει η αίτηση.
+  cvFileName?: string | null;
+  cvSizeBytes?: number | null;
 }
 
 export interface AccountUpdate {

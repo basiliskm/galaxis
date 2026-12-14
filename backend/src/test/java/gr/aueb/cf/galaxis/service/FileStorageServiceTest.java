@@ -62,6 +62,19 @@ class FileStorageServiceTest {
     }
 
     @Test
+    void aCopyOfTheAccountCvIsANewFileThatOutlivesTheOriginal() throws Exception {
+        StoredFile account = storage.storeCv(file("Maria CV.pdf", "application/pdf", PDF));
+
+        StoredFile copy = storage.copyCv(account);
+        storage.delete(account.storagePath());
+
+        assertThat(copy.storagePath()).isNotEqualTo(account.storagePath()).matches("2026/12/[0-9a-f-]{36}\\.pdf");
+        assertThat(copy.fileName()).isEqualTo("Maria CV.pdf");
+        assertThat(Files.readAllBytes(uploads.resolve(copy.storagePath()))).isEqualTo(PDF);
+        assertThatThrownBy(() -> storage.copyCv(account)).isInstanceOf(EntityNotFoundException.class);
+    }
+
+    @Test
     void aMissingOrEmptyFileIsRejected() {
         assertThatThrownBy(() -> storage.storeCv(null)).isInstanceOf(EntityInvalidArgumentException.class);
         assertThatThrownBy(() -> storage.storeCv(file("cv.pdf", "application/pdf", new byte[0])))

@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,6 +7,7 @@ import { forkJoin, switchMap } from 'rxjs';
 import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
 import { DateInput } from '../../components/date-input/date-input';
 import { TechnologyPicker } from '../../components/technology-picker/technology-picker';
+import { CvUpload } from '../../components/cv-upload/cv-upload';
 import { ImageUpload } from '../../components/image-upload/image-upload';
 import { NewPasswordFields } from '../../components/new-password-fields/new-password-fields';
 import { EmailVerification } from '../../components/verification-dialog/email-verification';
@@ -19,14 +21,16 @@ import { CodeListValue } from '../../shared/interfaces/code-list';
 import { MAX_CANDIDATE_TECHNOLOGIES, TechnologyPick, candidateTechnologies, toPicks } from '../../shared/interfaces/technology';
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
+import { saveFile } from '../../shared/cv';
 
 const MAX_CATEGORIES = 3;
 
-type Done = 'profile' | 'email' | 'password' | null;
+type Done = 'profile' | 'email' | 'password' | 'cv' | null;
+type Part = 'profile' | 'email' | 'password' | 'avatar' | 'cv';
 
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, TranslatePipe, CategoryChoice, TechnologyPicker, DateInput, ImageUpload, NewPasswordFields],
+  imports: [ReactiveFormsModule, TranslatePipe, CategoryChoice, TechnologyPicker, DateInput, ImageUpload, CvUpload, NewPasswordFields],
   providers: [EmailVerification],
   templateUrl: './account.html',
 })
@@ -34,6 +38,7 @@ export class AccountPage {
   protected readonly auth = inject(AuthService);
   private readonly lookup = inject(LookupService);
   private readonly verification = inject(EmailVerification);
+  private readonly document = inject(DOCUMENT);
   protected readonly i18n = inject(I18nService);
   private readonly fb = inject(FormBuilder).nonNullable;
 
@@ -57,8 +62,8 @@ export class AccountPage {
   );
 
   readonly done = signal<Done>(null);
-  readonly busy = signal<'profile' | 'email' | 'password' | 'avatar' | null>(null);
-  private readonly errors = signal<Partial<Record<'profile' | 'email' | 'password' | 'avatar', unknown>>>({});
+  readonly busy = signal<Part | null>(null);
+  private readonly errors = signal<Partial<Record<Part, unknown>>>({});
 
   readonly profile = this.fb.group({
     firstname: ['', [Validators.required, Validators.maxLength(100)]],
@@ -132,7 +137,7 @@ export class AccountPage {
     });
   }
 
-  error(part: 'profile' | 'email' | 'password' | 'avatar'): string | null {
+  error(part: Part): string | null {
     const error = this.errors()[part];
     return error ? apiErrorMessage(error, this.i18n) : null;
   }
@@ -162,6 +167,24 @@ export class AccountPage {
   removeAvatar(): void {
     this.start('avatar');
     this.auth.removeAvatar().subscribe({ next: () => this.busy.set(null), error: (e: unknown) => this.fail('avatar', e) });
+  }
+
+  uploadCv(file: File): void {
+    this.start('cv');
+    this.auth.uploadCv(file).subscribe({ next: () => this.finish('cv'), error: (e: unknown) => this.fail('cv', e) });
+  }
+
+  removeCv(): void {
+    this.start('cv');
+    this.auth.removeCv().subscribe({ next: () => this.busy.set(null), error: (e: unknown) => this.fail('cv', e) });
+  }
+
+  downloadCv(): void {
+    const name = this.user()?.cvFileName ?? 'cv.pdf';
+    this.auth.downloadCv().subscribe({
+      next: (blob) => saveFile(blob, name, this.document),
+      error: (e: unknown) => this.fail('cv', e),
+    });
   }
 
   saveProfile(): void {
@@ -238,7 +261,7 @@ export class AccountPage {
     });
   }
 
-  private start(part: 'profile' | 'email' | 'password' | 'avatar'): void {
+  private start(part: Part): void {
     this.busy.set(part);
     this.done.set(null);
     this.errors.update((errors) => ({ ...errors, [part]: null }));
@@ -249,7 +272,7 @@ export class AccountPage {
     this.done.set(part);
   }
 
-  private fail(part: 'profile' | 'email' | 'password' | 'avatar', error: unknown): void {
+  private fail(part: Part, error: unknown): void {
     this.busy.set(null);
     this.errors.update((errors) => ({ ...errors, [part]: error }));
   }

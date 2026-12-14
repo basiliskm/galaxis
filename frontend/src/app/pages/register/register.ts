@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
 import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
+import { CvUpload } from '../../components/cv-upload/cv-upload';
 import { DateInput } from '../../components/date-input/date-input';
 import { TechnologyPicker } from '../../components/technology-picker/technology-picker';
 import { EmailVerification } from '../../components/verification-dialog/email-verification';
@@ -68,7 +69,7 @@ const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice, TechnologyPicker, DateInput],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice, TechnologyPicker, DateInput, CvUpload],
   providers: [EmailVerification],
   templateUrl: './register.html',
   styleUrl: './register.css',
@@ -108,6 +109,8 @@ export class Register implements OnInit {
   );
 
   readonly step = signal<'details' | 'password'>('details');
+  // Προαιρετικό: ανεβαίνει μαζί με τον λογαριασμό, στο τελευταίο βήμα.
+  readonly cv = signal<File | null>(null);
   readonly verifiedEmail = signal<string | null>(null);
   private token: string | null = null;
 
@@ -215,7 +218,7 @@ export class Register implements OnInit {
     const employer = this.kind() === 'employer';
     (employer
       ? this.auth.registerEmployer({ ...this.employer(), ...secret })
-      : this.auth.register({ ...details, ...secret })
+      : this.auth.register({ ...details, ...secret }, this.cv())
     )
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({

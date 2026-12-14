@@ -78,7 +78,7 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 - Sign-up takes three calls, and the account is created only at the last one:
   1. `POST /api/auth/register/code` checks the details (a username, an email, the name, an employment status and a specialty from the code lists, a date of birth of someone 18 or older, a city, and 1 to 20 technologies with a level from 1 to 10 each) and emails a 5-digit code.
   2. `POST /api/auth/verifications/{verificationId}` takes the code and returns a one-time token.
-  3. `POST /api/auth/register` takes the same details, the password twice and the token, and creates a **candidate** account.
+  3. `POST /api/auth/register` takes the same details, the password twice and the token, and creates a **candidate** account. A PDF CV can come along: then the call is multipart, with the same JSON in the part `data` and the PDF in the part `cv`.
 - **Employers** sign up the same way at `POST /api/auth/register/employer/code` and `POST /api/auth/register/employer`, with the company, its tax number (AFM, 9 digits with a check digit), a city and a website. The company is active at once and its employer becomes its **Head of HR**. A company is registered once: the same tax number again is refused, and the Head of HR creates the other recruiters (with an initial password) and gives or takes the Head of HR right; every company keeps at least one active Head of HR. Details: [docs/02 §14](docs/02-identity-and-audit.md).
 - **Forgotten password:** `POST /api/auth/password-reset/code`, the same verification, then `POST /api/auth/password-reset` with the new password. Every email gets the same answer, so the API does not reveal which accounts exist. The new password ends every older token.
 - An email code is stored only as a BCrypt hash. It is valid for 10 minutes and allows 5 wrong tries. A new code can be asked after 60 seconds, at most 5 per hour. Details: [docs/02 §12](docs/02-identity-and-audit.md).
@@ -115,13 +115,14 @@ Access is checked at two levels:
 | `PUT /api/account/password` (with the current one; logs out the other sessions and returns a new token) | the logged-in user |
 | `POST /api/account/email/code`, then `PUT /api/account/email` (a code sent to the new email) | the logged-in user |
 | `PUT`, `DELETE /api/account/avatar` (PNG, JPEG or WebP, up to 2 MB) | the logged-in user |
+| `PUT` (multipart `file`), `GET`, `DELETE /api/account/cv` (the CV of the account, PDF up to 5 MB) | candidates |
 | `GET /api/images/{name}` (a logo or profile picture) | everyone |
 | `GET /api/jobs` (filters `q`, `cityId`, `withSalary`, `status`, `mine`, and repeatable `categoryId`, `technologyId`, `companyId`, `sectorId`, `workMode`, `employmentType`, `experienceLevel`; paging; `sort` by `createdAt`, `title`, `salaryMax` or `applicationDeadline`, empty values last) | everyone logged in |
 | `GET /api/jobs/{uuid}` (for a candidate, with their own application if there is one) | everyone logged in |
 | `POST /api/jobs`, `PUT /api/jobs/{uuid}`, `DELETE /api/jobs/{uuid}` (drafts only) | recruiters, on their company's postings |
 | `POST /api/jobs/{uuid}/publish` | recruiters, on their company's postings |
 | `POST /api/jobs/{uuid}/close` | recruiters of the company, or admins |
-| `POST /api/jobs/{uuid}/applications` (multipart: `cv` PDF up to 5 MB, optional `coverLetter`) | candidates |
+| `POST /api/jobs/{uuid}/applications` (multipart: optional `cv` PDF up to 5 MB, without it a copy of the account CV; optional `coverLetter`) | candidates |
 | `GET /api/applications/mine` | candidates |
 | `GET /api/jobs/{uuid}/applications` (filter `status`), `GET /api/jobs/{uuid}/stats` | recruiters of the company |
 | `GET /api/applications/{uuid}` (history, interviews, the actions available to you), `GET /api/applications/{uuid}/cv` | the candidate, or recruiters of the company |

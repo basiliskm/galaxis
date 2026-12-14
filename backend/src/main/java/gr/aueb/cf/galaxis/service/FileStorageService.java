@@ -58,8 +58,7 @@ public class FileStorageService implements IFileStorageService {
             throw new EntityInvalidArgumentException("Cv", "The CV must be a PDF file");
         }
 
-        LocalDate today = LocalDate.now(clock);
-        String relative = "%d/%02d/%s.pdf".formatted(today.getYear(), today.getMonthValue(), UUID.randomUUID());
+        String relative = newCvPath();
         Path target = root.resolve(relative);
         try (InputStream in = file.getInputStream()) {
             Files.createDirectories(target.getParent());
@@ -69,6 +68,26 @@ public class FileStorageService implements IFileStorageService {
         }
         log.info("CV stored path={} bytes={}", relative, file.getSize());
         return new StoredFile(cleanName(file.getOriginalFilename()), Application.CV_CONTENT_TYPE, file.getSize(), relative);
+    }
+
+    // Η αίτηση παίρνει δικό της αντίγραφο του βιογραφικού του λογαριασμού: αν ο υποψήφιος το αλλάξει
+    // ή το σβήσει αργότερα, η εταιρεία βλέπει ακόμη αυτό που της στάλθηκε.
+    @Override
+    public StoredFile copyCv(StoredFile cv) throws EntityNotFoundException {
+        Path source = root.resolve(cv.storagePath()).normalize();
+        if (!source.startsWith(root) || !Files.isRegularFile(source)) {
+            throw new EntityNotFoundException("Cv", "The CV file is missing");
+        }
+        String relative = newCvPath();
+        Path target = root.resolve(relative);
+        try {
+            Files.createDirectories(target.getParent());
+            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not copy the CV", e);
+        }
+        log.info("CV copied from={} to={}", cv.storagePath(), relative);
+        return new StoredFile(cv.fileName(), Application.CV_CONTENT_TYPE, cv.sizeBytes(), relative);
     }
 
     @Override
@@ -151,6 +170,11 @@ public class FileStorageService implements IFileStorageService {
             return "webp";
         }
         return null;
+    }
+
+    private String newCvPath() {
+        LocalDate today = LocalDate.now(clock);
+        return "%d/%02d/%s.pdf".formatted(today.getYear(), today.getMonthValue(), UUID.randomUUID());
     }
 
     private static boolean startsWithPdfSignature(MultipartFile file) {

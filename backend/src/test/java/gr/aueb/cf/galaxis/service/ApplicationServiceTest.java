@@ -29,6 +29,7 @@ import gr.aueb.cf.galaxis.repository.ApplicationRepository;
 import gr.aueb.cf.galaxis.repository.ApplicationRepository.StatusCount;
 import gr.aueb.cf.galaxis.repository.JobPostingRepository;
 import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
+import gr.aueb.cf.galaxis.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,7 @@ class ApplicationServiceTest {
     @Mock private JobPostingRepository postingRepository;
     @Mock private RecruiterProfileRepository recruiterProfileRepository;
     @Mock private IFileStorageService storage;
+    @Mock private UserRepository userRepository;
     @Spy private Mapper mapper;
 
     private ApplicationService service;
@@ -91,7 +93,7 @@ class ApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new ApplicationService(applicationRepository, postingRepository, recruiterProfileRepository,
-                storage, mapper, CLOCK);
+                userRepository, storage, mapper, CLOCK);
     }
 
     @AfterEach
@@ -174,6 +176,36 @@ class ApplicationServiceTest {
         assertThatThrownBy(() -> service.apply(posting.getUuid(), UPLOAD, null, maria))
                 .isInstanceOf(EntityAlreadyExistsException.class);
         verify(storage, never()).storeCv(any());
+    }
+
+    @Test
+    void withoutAFileTheApplicationGetsItsOwnCopyOfTheAccountCv() throws Exception {
+        JobPosting posting = open(1);
+        visible(posting);
+        StoredFile accountCv = new StoredFile("maria-cv.pdf", "application/pdf", 2_000, "2026/11/account.pdf");
+        maria.changeCv(accountCv);
+        when(userRepository.findByUuid(maria.getUuid())).thenReturn(Optional.of(maria));
+        when(storage.copyCv(accountCv))
+                .thenReturn(new StoredFile("maria-cv.pdf", "application/pdf", 2_000, "2026/12/copy.pdf"));
+
+        ApplicationReadOnlyDTO result = service.apply(posting.getUuid(), null, null, maria);
+
+        assertThat(result.cvFileName()).isEqualTo("maria-cv.pdf");
+        verify(storage, never()).storeCv(any());
+        verify(applicationRepository).save(org.mockito.ArgumentMatchers.<Application>argThat(
+                application -> application.getCv().storagePath().equals("2026/12/copy.pdf")));
+    }
+
+    @Test
+    void withoutAFileAndWithoutAnAccountCvTheApplicationIs400() throws Exception {
+        JobPosting posting = open(1);
+        visible(posting);
+        when(userRepository.findByUuid(maria.getUuid())).thenReturn(Optional.of(maria));
+
+        assertThatThrownBy(() -> service.apply(posting.getUuid(), null, null, maria))
+                .isInstanceOf(EntityInvalidArgumentException.class)
+                .hasMessageContaining("A CV is required");
+        verify(applicationRepository, never()).save(any());
     }
 
     @Test

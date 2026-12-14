@@ -4,6 +4,7 @@ import gr.aueb.cf.galaxis.authentication.AuthenticationService;
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.dto.AccountUpdateDTO;
@@ -15,6 +16,7 @@ import gr.aueb.cf.galaxis.dto.PasswordChangeDTO;
 import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.model.User;
+import gr.aueb.cf.galaxis.service.CvDownload;
 import gr.aueb.cf.galaxis.service.IAccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -25,11 +27,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,6 +43,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api/account")
@@ -124,5 +132,44 @@ public class AccountRestController {
     public ResponseEntity<UserReadOnlyDTO> removeAvatar(@AuthenticationPrincipal User viewer)
             throws EntityNotFoundException {
         return ResponseEntity.ok(accountService.removeAvatar(viewer));
+    }
+
+    // το βιογραφικό του υποψηφίου
+
+    @Operation(summary = "Upload or replace the CV of your account (candidate)",
+            description = "A PDF of at most 5 MB. The application form offers it, and each application keeps its own "
+                    + "copy, so changing it later does not change what a company has already received.",
+            responses = {
+            @ApiResponse(responseCode = "200", description = "The account with the new CV"),
+            @ApiResponse(responseCode = "400", description = "Not a PDF, or larger than 5 MB",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PutMapping(value = "/cv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UserReadOnlyDTO> changeCv(@RequestPart("file") MultipartFile file,
+                                                    @AuthenticationPrincipal User viewer)
+            throws EntityNotFoundException, EntityInvalidArgumentException, EntityInvalidStateException {
+        return ResponseEntity.ok(accountService.changeCv(viewer, file));
+    }
+
+    @Operation(summary = "Remove the CV of your account (candidate); past applications keep theirs")
+    @DeleteMapping("/cv")
+    public ResponseEntity<UserReadOnlyDTO> removeCv(@AuthenticationPrincipal User viewer)
+            throws EntityNotFoundException, EntityInvalidStateException {
+        return ResponseEntity.ok(accountService.removeCv(viewer));
+    }
+
+    @Operation(summary = "Download the CV of your account (candidate)", responses = {
+            @ApiResponse(responseCode = "404", description = "There is no CV in your account",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @GetMapping("/cv")
+    public ResponseEntity<Resource> getCv(@AuthenticationPrincipal User viewer) throws EntityNotFoundException {
+        CvDownload cv = accountService.getCv(viewer);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .contentLength(cv.sizeBytes())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(cv.fileName(), StandardCharsets.UTF_8).build().toString())
+                .body(cv.content());
     }
 }

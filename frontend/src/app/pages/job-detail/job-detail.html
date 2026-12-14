@@ -84,11 +84,39 @@
                 <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
               }
               <div class="mb-3">
-                <label class="form-label" for="cv">{{ 'apply.cv' | t }}</label>
-                <input id="cv" type="file" class="form-control" accept="application/pdf,.pdf"
-                       [class.is-invalid]="cvError()" (change)="onFileSelected($event)" />
-                @if (cvError(); as problem) {
-                  <div class="invalid-feedback">{{ problem | t }}</div>
+                @if (accountCv(); as mine) {
+                  <fieldset>
+                    <legend class="form-label fs-6">{{ 'apply.cvChoice' | t }}</legend>
+                    <div class="form-check">
+                      <input id="cvAccount" class="form-check-input" type="radio" name="cvChoice"
+                             [checked]="!otherCv()" (change)="otherCv.set(false); cvError.set(null)" />
+                      <label class="form-check-label" for="cvAccount">
+                        {{ 'apply.useAccountCv' | t }}
+                        <span class="d-block small text-body-secondary text-break">{{ mine.name }} · {{ mine.size }}</span>
+                      </label>
+                    </div>
+                    <div class="form-check">
+                      <input id="cvOther" class="form-check-input" type="radio" name="cvChoice"
+                             [checked]="otherCv()" (change)="otherCv.set(true)" />
+                      <label class="form-check-label" for="cvOther">{{ 'apply.otherCv' | t }}</label>
+                    </div>
+                  </fieldset>
+                }
+                @if (!usesAccountCv()) {
+                  @if (!accountCv()) {
+                    <label class="form-label" for="cv">{{ 'apply.cv' | t }}</label>
+                  }
+                  <input id="cv" type="file" class="form-control" accept="application/pdf,.pdf"
+                         [class.mt-2]="accountCv()" [attr.aria-label]="'apply.cv' | t"
+                         [class.is-invalid]="cvError()" (change)="onFileSelected($event)" />
+                  @if (cvError(); as problem) {
+                    <div class="invalid-feedback">{{ problem | t }}</div>
+                  }
+                  @if (!accountCv()) {
+                    <div class="form-text">
+                      {{ 'apply.accountCvHint' | t }} <a routerLink="/account">{{ 'nav.myAccount' | t }}</a>
+                    </div>
+                  }
                 }
               </div>
               <div class="mb-3">

@@ -24,19 +24,9 @@ import { SalaryService } from '../../shared/services/salary.service';
 import { SalaryNet } from '../../shared/interfaces/salary';
 import { NetSalary } from '../../components/net-salary/net-salary';
 import { todayInGreece } from '../../shared/today';
+import { cvProblem, fileSize } from '../../shared/cv';
 
-export const MAX_CV_BYTES = 5 * 1024 * 1024;
 export const MAX_COVER_LETTER = 5000;
-
-export function cvProblem(file: File | null): MessageKey | null {
-  if (!file) {
-    return 'apply.chooseFile';
-  }
-  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-    return 'apply.notPdf';
-  }
-  return file.size > MAX_CV_BYTES ? 'apply.tooLarge' : null;
-}
 
 @Component({
   selector: 'app-job-detail',
@@ -63,6 +53,13 @@ export class JobDetail {
   // αίτηση (υποψήφιος)
   readonly cv = signal<File | null>(null);
   readonly cvError = signal<MessageKey | null>(null);
+  // Το βιογραφικό του λογαριασμού προτείνεται· «άλλο αρχείο» μόνο για αυτή την αίτηση.
+  readonly accountCv = computed(() => {
+    const user = this.auth.user();
+    return user?.cvFileName ? { name: user.cvFileName, size: fileSize(user.cvSizeBytes ?? 0, this.i18n.lang()) } : null;
+  });
+  readonly otherCv = signal(false);
+  readonly usesAccountCv = computed(() => this.accountCv() !== null && !this.otherCv());
   readonly coverLetter = new FormControl('', { nonNullable: true, validators: Validators.maxLength(MAX_COVER_LETTER) });
   readonly sending = signal(false);
   private readonly applyError = signal<unknown>(null);
@@ -163,7 +160,7 @@ export class JobDetail {
 
   apply(): void {
     const job = this.job();
-    const problem = cvProblem(this.cv());
+    const problem = this.usesAccountCv() ? null : cvProblem(this.cv());
     if (!job || problem || this.coverLetter.invalid) {
       this.cvError.set(problem);
       this.coverLetter.markAsTouched();
@@ -171,7 +168,7 @@ export class JobDetail {
     }
     this.sending.set(true);
     this.applyError.set(null);
-    this.applicationService.apply(job.uuid, this.cv()!, this.coverLetter.value).subscribe({
+    this.applicationService.apply(job.uuid, this.usesAccountCv() ? null : this.cv(), this.coverLetter.value).subscribe({
       next: (application) => void this.router.navigate(['/applications', application.uuid]),
       error: (error: unknown) => {
         this.applyError.set(error);

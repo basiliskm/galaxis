@@ -985,6 +985,98 @@
           }
         },
         {
+          "name": "Keep a CV in the account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"cvFileName is sample-cv.pdf\", () => pm.expect(body.cvFileName).to.eql(\"sample-cv.pdf\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/account/cv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "cv"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample-cv.pdf"
+                }
+              ]
+            },
+            "description": "A candidate keeps one PDF (up to 5 MB) in the account; a new upload replaces it and DELETE /api/account/cv removes it. The sign-up can carry it too: POST /api/auth/register as multipart, with the same JSON in the part data and the PDF in the part cv."
+          }
+        },
+        {
+          "name": "My CV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"A PDF attachment\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/account/cv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "cv"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Wrong password",
           "event": [
             {
@@ -1498,7 +1590,7 @@
       "description": "From the application to the hire. The job has one opening, so accepting the offer fills it. The CV is postman/sample-cv.pdf: if Postman cannot find it, pick it again in the Body tab.",
       "item": [
         {
-          "name": "Apply with a CV",
+          "name": "Apply with the CV of the account",
           "event": [
             {
               "listen": "test",
@@ -1508,7 +1600,8 @@
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
                   "pm.collectionVariables.set(\"applicationUuid\", body.uuid);",
-                  "pm.test(\"status is SUBMITTED\", () => pm.expect(body.status).to.eql(\"SUBMITTED\"));"
+                  "pm.test(\"status is SUBMITTED\", () => pm.expect(body.status).to.eql(\"SUBMITTED\"));",
+                  "pm.test(\"cvFileName is sample-cv.pdf\", () => pm.expect(body.cvFileName).to.eql(\"sample-cv.pdf\"));"
                 ]
               }
             }
@@ -1542,17 +1635,13 @@
               "mode": "formdata",
               "formdata": [
                 {
-                  "key": "cv",
-                  "type": "file",
-                  "src": "sample-cv.pdf"
-                },
-                {
                   "key": "coverLetter",
                   "value": "I would love to join your team.",
                   "type": "text"
                 }
               ]
-            }
+            },
+            "description": "Without a cv part the application gets its own copy of the account CV: changing the account CV later does not change it. A cv part sends another PDF for this application only."
           }
         },
         {
@@ -4415,6 +4504,55 @@
                   "key": "token",
                   "value": "{{employerToken}}",
                   "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Only a candidate keeps a CV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/account/cv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "cv"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample-cv.pdf"
                 }
               ]
             }

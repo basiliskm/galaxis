@@ -79,6 +79,20 @@ export class AuthService {
     return this.http.delete<User>(`${this.accountUrl}/avatar`).pipe(tap((user) => this.store(user)));
   }
 
+  uploadCv(file: File): Observable<User> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.put<User>(`${this.accountUrl}/cv`, body).pipe(tap((user) => this.store(user)));
+  }
+
+  removeCv(): Observable<User> {
+    return this.http.delete<User>(`${this.accountUrl}/cv`).pipe(tap((user) => this.store(user)));
+  }
+
+  downloadCv(): Observable<Blob> {
+    return this.http.get(`${this.accountUrl}/cv`, { responseType: 'blob' });
+  }
+
   // Οι άλλες συσκευές αποσυνδέονται· αυτή κρατά το νέο token.
   changePassword(currentPassword: string, password: string, confirmPassword: string): Observable<User> {
     return this.http
@@ -133,8 +147,15 @@ export class AuthService {
       .pipe(map((response) => response.verificationToken));
   }
 
-  register(request: RegisterRequest): Observable<User> {
-    return this.http.post<User>(`${this.apiUrl}/register`, request);
+  // Με βιογραφικό η εγγραφή γίνεται multipart: τα ίδια στοιχεία ως JSON στο μέρος data, και το PDF στο cv.
+  register(request: RegisterRequest, cv: File | null = null): Observable<User> {
+    if (!cv) {
+      return this.http.post<User>(`${this.apiUrl}/register`, request);
+    }
+    const body = new FormData();
+    body.append('data', new Blob([JSON.stringify(request)], { type: 'application/json' }));
+    body.append('cv', cv, cv.name);
+    return this.http.post<User>(`${this.apiUrl}/register`, body);
   }
 
   resetPassword(verificationToken: string, password: string, confirmPassword: string): Observable<void> {

@@ -9,6 +9,8 @@ import org.springframework.web.multipart.MultipartFile;
 public interface IFileStorageService {
     StoredFile storeCv(MultipartFile file) throws EntityInvalidArgumentException;
 
+    StoredFile copyCv(StoredFile cv) throws EntityNotFoundException;
+
     Resource load(String storagePath) throws EntityNotFoundException;
 
     void delete(String storagePath);

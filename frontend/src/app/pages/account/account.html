@@ -96,6 +96,19 @@
     </div>
 
     <div class="col-lg-5 d-flex flex-column gap-4">
+      @if (candidate()) {
+        <section class="card" aria-labelledby="account-cv">
+          <div class="card-body p-4">
+            <h2 id="account-cv" class="h5 mb-3">{{ 'cv.title' | t }}</h2>
+            <app-cv-upload [fileName]="me.cvFileName ?? null" [sizeBytes]="me.cvSizeBytes ?? null"
+                           [busy]="busy() === 'cv'" [error]="error('cv')"
+                           (chosen)="uploadCv($event)" (removed)="removeCv()" (download)="downloadCv()" />
+            @if (done() === 'cv') {
+              <div class="gx-text-success small mt-2" role="status">{{ 'cv.saved' | t }}</div>
+            }
+          </div>
+        </section>
+      }
       <section class="card" aria-labelledby="account-email">
         <div class="card-body p-4">
           <h2 id="account-email" class="h5 mb-3">{{ 'register.email' | t }}</h2>

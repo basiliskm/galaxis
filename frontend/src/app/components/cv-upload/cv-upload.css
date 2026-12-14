@@ -1,0 +1,36 @@
+.cv-upload {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.cv-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+  background: var(--gx-tone-blue-bg);
+  color: var(--gx-tone-blue-fg);
+}
+
+.cv-icon--empty {
+  border: 1px dashed var(--gx-line);
+  background: var(--gx-surface);
+  color: var(--bs-secondary-color);
+}
+
+.cv-icon .material-symbols-outlined {
+  font-size: 1.6rem;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.btn .material-symbols-outlined {
+  margin-right: 0.25rem;
+  font-size: 1.1rem;
+  vertical-align: -0.2rem;
+}

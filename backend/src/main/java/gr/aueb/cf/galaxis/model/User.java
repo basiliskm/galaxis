@@ -169,6 +169,19 @@ public class User extends AbstractEntity implements UserDetails {
         details.changeAvatar(avatarPath);
     }
 
+    /** Το βιογραφικό του λογαριασμού, ή null. Το προτείνει η φόρμα της αίτησης. */
+    public StoredFile getCv() {
+        return details == null ? null : details.getCv();
+    }
+
+    // Μόνο ο υποψήφιος κάνει αιτήσεις, άρα μόνο αυτός κρατά βιογραφικό.
+    public void changeCv(StoredFile cv) throws EntityInvalidStateException {
+        if (cv != null && getType() != Role.CANDIDATE) {
+            throw new EntityInvalidStateException("Cv", "Only a candidate keeps a CV in the account");
+        }
+        details.changeCv(cv);
+    }
+
     public CodeListValue getEmploymentStatus() {
         return details == null ? null : details.getEmploymentStatus();
     }

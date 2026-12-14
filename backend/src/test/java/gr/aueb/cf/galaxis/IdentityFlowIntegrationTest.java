@@ -16,7 +16,9 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import jakarta.mail.Part;
 import jakarta.mail.internet.MimeBodyPart;
@@ -44,7 +46,9 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -241,6 +245,77 @@ class IdentityFlowIntegrationTest {
 
     private static String wrongCode(String right) {
         return right.equals("11111") ? "22222" : "11111";
+    }
+
+    private static byte[] pdf(String text) {
+        return ("%PDF-1.7\n" + text + "\n%%EOF").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+    }
+
+    @Test
+    void theCvGivenAtSignupGoesIntoTheAccountAndEveryApplicationKeepsItsOwnCopy() throws Exception {
+        standingJobs.run(null);
+        String username = unique("cv");
+        String email = username + "@example.com";
+        String id = verificationId(requestSignupCode(username, email).andExpect(status().isAccepted()));
+        String body = """
+                {"username": "%s", "email": "%s", "password": "%s", "confirmPassword": "%s", "firstname": "Maria",
+                 "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryIds": [%d], "verificationToken": "%s",
+                 %s, "language": "el"}
+                """.formatted(username, email, PASSWORD, PASSWORD, valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"),
+                verifiedToken(id, email), personalDetails());
+        byte[] first = pdf("first");
+
+        // Η εγγραφή με βιογραφικό: multipart, με τα ίδια στοιχεία στο μέρος data.
+        mockMvc.perform(multipart("/api/auth/register")
+                        .file(new MockMultipartFile("data", "", MediaType.APPLICATION_JSON_VALUE,
+                                body.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                        .file(new MockMultipartFile("cv", "Μαρία CV.pdf", "application/pdf", first))
+                        .header("User-Agent", BROWSER))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cvFileName").value("Μαρία CV.pdf"))
+                .andExpect(jsonPath("$.cvSizeBytes").value(first.length));
+        String token = "Bearer " + tokenOf(login(username, PASSWORD).andExpect(status().isOk()));
+        mockMvc.perform(get("/api/account/cv").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(result -> assertThat(result.getResponse().getContentAsByteArray()).isEqualTo(first));
+
+        // Αίτηση χωρίς αρχείο: παίρνει αντίγραφο του βιογραφικού του λογαριασμού.
+        String job = jdbc.queryForObject("""
+                SELECT BIN_TO_UUID(p.uuid) FROM job_postings p JOIN companies c ON c.id = p.company_id
+                WHERE c.name = 'Orbit Pay' ORDER BY p.id LIMIT 1""", String.class);
+        String application = JsonPath.read(mockMvc.perform(multipart("/api/jobs/" + job + "/applications")
+                        .param("coverLetter", "Hello").header("Authorization", token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cvFileName").value("Μαρία CV.pdf"))
+                .andReturn().getResponse().getContentAsString(), "$.uuid");
+
+        // Νέο βιογραφικό στον λογαριασμό, και μετά καθόλου: η αίτηση κρατά αυτό που στάλθηκε.
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/account/cv")
+                        .file(new MockMultipartFile("file", "new.pdf", "application/pdf", pdf("second")))
+                        .header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cvFileName").value("new.pdf"));
+        mockMvc.perform(delete("/api/account/cv").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cvFileName").doesNotExist());
+        mockMvc.perform(get("/api/account/cv").header("Authorization", token)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/applications/" + application + "/cv").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(result -> assertThat(result.getResponse().getContentAsByteArray()).isEqualTo(first));
+
+        // Χωρίς βιογραφικό πουθενά, η επόμενη αίτηση το ζητά.
+        String other = jdbc.queryForObject("""
+                SELECT BIN_TO_UUID(p.uuid) FROM job_postings p JOIN companies c ON c.id = p.company_id
+                WHERE c.name = 'Quasar Cloud' ORDER BY p.id LIMIT 1""", String.class);
+        mockMvc.perform(multipart("/api/jobs/" + other + "/applications").header("Authorization", token))
+                .andExpect(status().isBadRequest());
+
+        // Ο εργοδότης δεν κρατά βιογραφικό.
+        String employer = "Bearer " + tokenOf(login("orbitpay", StandingUsers.PASSWORD).andExpect(status().isOk()));
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/account/cv")
+                        .file(new MockMultipartFile("file", "x.pdf", "application/pdf", first))
+                        .header("Authorization", employer))
+                .andExpect(status().isForbidden());
     }
 
     @Test

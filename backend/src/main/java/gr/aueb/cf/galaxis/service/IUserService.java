@@ -19,6 +19,7 @@ import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -28,6 +29,10 @@ public interface IUserService {
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException;
 
     UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto, ClientInfo client)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException;
+
+    /** Η εγγραφή με προαιρετικό βιογραφικό (PDF ως 5 MB), που μπαίνει στον λογαριασμό. */
+    UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto, MultipartFile cv, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException;
 
     VerificationStartedDTO startEmployerSignup(EmployerSignupDTO dto, ClientInfo client)

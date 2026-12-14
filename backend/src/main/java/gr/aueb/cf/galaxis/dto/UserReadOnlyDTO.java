@@ -18,6 +18,9 @@ public record UserReadOnlyDTO(
         String city,
         List<TechnologySkillDTO> technologies,
         UserCompanyDTO company,
-        String avatar
+        String avatar,
+        // Το βιογραφικό του λογαριασμού (μόνο υποψήφιοι)· κενά όταν δεν υπάρχει.
+        String cvFileName,
+        Long cvSizeBytes
 ) {
 }

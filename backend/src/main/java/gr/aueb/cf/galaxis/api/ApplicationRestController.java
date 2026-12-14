@@ -64,9 +64,12 @@ public class ApplicationRestController {
 
     // ο υποψήφιος κάνει αίτηση
 
-    @Operation(summary = "Apply for a job with a PDF CV and an optional cover letter", responses = {
+    @Operation(summary = "Apply for a job with a PDF CV and an optional cover letter",
+            description = "Without the part cv the application takes the CV of your account (PUT /api/account/cv); "
+                    + "either way it keeps its own copy.", responses = {
             @ApiResponse(responseCode = "201", description = "Application submitted"),
-            @ApiResponse(responseCode = "400", description = "Missing CV, not a PDF, or cover letter too long",
+            @ApiResponse(responseCode = "400", description = "No CV here or in the account, not a PDF, "
+                    + "or cover letter too long",
                     content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
             @ApiResponse(responseCode = "409", description = "Already applied, or the job is not accepting applications",
                     content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
@@ -75,7 +78,7 @@ public class ApplicationRestController {
     })
     @PostMapping(path = "/api/jobs/{uuid}/applications", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApplicationReadOnlyDTO> apply(@PathVariable UUID uuid,
-                                                        @RequestPart("cv") MultipartFile cv,
+                                                        @RequestPart(value = "cv", required = false) MultipartFile cv,
                                                         @RequestParam(value = "coverLetter", required = false)
                                                         String coverLetter,
                                                         @AuthenticationPrincipal User candidate)

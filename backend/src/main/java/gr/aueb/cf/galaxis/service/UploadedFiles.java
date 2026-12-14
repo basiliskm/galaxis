@@ -1,22 +1,30 @@
 package gr.aueb.cf.galaxis.service;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.model.StoredFile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
-// Η παλιά εικόνα σβήνεται μόνο αν περάσει το commit· η νέα, μόνο αν δεν περάσει.
+// Εικόνες και βιογραφικά του λογαριασμού: το παλιό αρχείο σβήνεται μόνο αν περάσει το commit·
+// το νέο, μόνο αν δεν περάσει.
 @Component
 @RequiredArgsConstructor
-public class ImageFiles {
+public class UploadedFiles {
     private final IFileStorageService fileStorageService;
 
-    public String replace(String oldPath, MultipartFile file, String field) throws EntityInvalidArgumentException {
+    public String replaceImage(String oldPath, MultipartFile file, String field) throws EntityInvalidArgumentException {
         String newPath = fileStorageService.storeImage(file, field);
         afterCompletion(oldPath, newPath);
         return newPath;
+    }
+
+    public StoredFile replaceCv(StoredFile old, MultipartFile file) throws EntityInvalidArgumentException {
+        StoredFile cv = fileStorageService.storeCv(file);
+        afterCompletion(old == null ? null : old.storagePath(), cv.storagePath());
+        return cv;
     }
 
     public void remove(String oldPath) {

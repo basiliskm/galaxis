@@ -48,6 +48,16 @@ public class UserDetail extends AbstractEntity {
     @Column(name = "avatar_path", length = 255)
     private String avatarPath;
 
+    // Το βιογραφικό του λογαριασμού· κάθε αίτηση κρατά δικό της αντίγραφο (V26).
+    @Column(name = "cv_file_name", length = 255)
+    private String cvFileName;
+
+    @Column(name = "cv_size_bytes")
+    private Long cvSizeBytes;
+
+    @Column(name = "cv_storage_path", length = 500)
+    private String cvStoragePath;
+
     @Convert(converter = AccountStatusConverter.class)
     @Column(name = "active_id", nullable = false)
     private AccountStatus accountStatus;
@@ -64,6 +74,17 @@ public class UserDetail extends AbstractEntity {
 
     void changeAvatar(String avatarPath) {
         this.avatarPath = avatarPath;
+    }
+
+    StoredFile getCv() {
+        return cvStoragePath == null ? null
+                : new StoredFile(cvFileName, Application.CV_CONTENT_TYPE, cvSizeBytes, cvStoragePath);
+    }
+
+    void changeCv(StoredFile cv) {
+        this.cvFileName = cv == null ? null : cv.fileName();
+        this.cvSizeBytes = cv == null ? null : cv.sizeBytes();
+        this.cvStoragePath = cv == null ? null : cv.storagePath();
     }
 
     void changeProfile(CodeListValue employmentStatus) {

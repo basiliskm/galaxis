@@ -43,7 +43,7 @@ public class CompanyService implements ICompanyService {
     private final RecruiterProfileRepository recruiterProfileRepository;
     private final JobPostingRepository postingRepository;
     private final CodeListValueRepository codeListValueRepository;
-    private final ImageFiles imageFiles;
+    private final UploadedFiles uploadedFiles;
     private final Mapper mapper;
 
     @Override
@@ -59,7 +59,7 @@ public class CompanyService implements ICompanyService {
     public CompanyProfileDTO changeLogo(Long id, MultipartFile file, User viewer)
             throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidArgumentException {
         Company company = editable(id, viewer);
-        company.changeLogo(imageFiles.replace(company.getLogoPath(), file, "Logo"));
+        company.changeLogo(uploadedFiles.replaceImage(company.getLogoPath(), file, "Logo"));
         companyRepository.saveAndFlush(company);
         log.info("Company {} logo changed by {}", id, viewer.getUuid());
         return profile(company, true, viewer);
@@ -69,7 +69,7 @@ public class CompanyService implements ICompanyService {
     @Transactional(rollbackFor = { EntityNotFoundException.class, EntityNotAuthorizedException.class })
     public CompanyProfileDTO removeLogo(Long id, User viewer) throws EntityNotFoundException, EntityNotAuthorizedException {
         Company company = editable(id, viewer);
-        imageFiles.remove(company.getLogoPath());
+        uploadedFiles.remove(company.getLogoPath());
         company.changeLogo(null);
         companyRepository.saveAndFlush(company);
         return profile(company, true, viewer);

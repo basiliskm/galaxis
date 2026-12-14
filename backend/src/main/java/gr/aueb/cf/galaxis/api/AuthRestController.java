@@ -33,6 +33,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,7 +41,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
@@ -100,12 +103,32 @@ public class AuthRestController {
             @ApiResponse(responseCode = "409", description = "Username or email already registered",
                     content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
-    @PostMapping("/register")
+    @PostMapping(path = "/register", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<UserReadOnlyDTO> register(@Valid @RequestBody CandidateRegisterDTO dto,
                                                     HttpServletRequest request)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userService.registerCandidate(dto, ClientInfo.of(request)));
+    }
+
+    @Operation(summary = "Sign-up, last step, with a CV: the same details plus a PDF that goes into the account",
+            description = "multipart/form-data: the part data holds the same JSON as the plain sign-up "
+                    + "(Content-Type application/json) and the optional part cv a PDF of at most 5 MB. "
+                    + "The application form then offers that CV.", responses = {
+            @ApiResponse(responseCode = "201", description = "Candidate account created, with the CV"),
+            @ApiResponse(responseCode = "400", description = "Invalid fields, VERIFICATION_TOKEN_INVALID, "
+                    + "or a CV that is not a PDF or is larger than 5 MB",
+                    content = @Content(schema = @Schema(implementation = ValidationErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "Username or email already registered",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PostMapping(path = "/register", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UserReadOnlyDTO> registerWithCv(@Valid @RequestPart("data") CandidateRegisterDTO dto,
+                                                          @RequestPart(value = "cv", required = false) MultipartFile cv,
+                                                          HttpServletRequest request)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(userService.registerCandidate(dto, cv, ClientInfo.of(request)));
     }
 
     @Operation(summary = "Employer sign-up, step 1: check the details and the company, email a 5-digit code",

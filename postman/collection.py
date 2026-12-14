@@ -4,7 +4,8 @@ import urllib.error, urllib.request
 REPO = pathlib.Path(__file__).resolve().parent.parent
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'write'
 OUT = REPO / 'postman'
-FILES = {'cv': 'application/pdf', 'file': 'image/png'}
+FILES = {'cv', 'file'}
+CONTENT_TYPES = {'.pdf': 'application/pdf', '.png': 'image/png'}
 NUMERIC = {'companyId', 'categoryId', 'employmentStatusId', 'signupCityId', 'sizeId', 'sectorId', 'officeCityId',
            'candidateCityId', 'technologyId', 'otherTechnologyId'}
 
@@ -115,6 +116,12 @@ FOLDERS = [
              body={'username': 'recruiter.{{run}}@example.com', 'password': '{{password}}'}, save={RECRUITER: 'token'}),
         step('Who am I', 'GET', '/api/auth/me', auth=CANDIDATE,
              check={'username': 'maria_{{run}}', 'email': 'maria.{{run}}@example.com'}),
+        step('Keep a CV in the account', 'PUT', '/api/account/cv', auth=CANDIDATE, form={'file': 'sample-cv.pdf'},
+             check={'cvFileName': 'sample-cv.pdf'},
+             description='A candidate keeps one PDF (up to 5 MB) in the account; a new upload replaces it and '
+                         'DELETE /api/account/cv removes it. The sign-up can carry it too: POST /api/auth/register '
+                         'as multipart, with the same JSON in the part data and the PDF in the part cv.'),
+        step('My CV', 'GET', '/api/account/cv', auth=CANDIDATE, binary=True),
         step('Wrong password', 'POST', '/api/auth/login', expect=401, code='INVALID_CREDENTIALS',
              body={'username': 'maria_{{run}}', 'password': 'Not-the-password1!'}),
         step('Unknown user: the same answer', 'POST', '/api/auth/login', expect=401, code='INVALID_CREDENTIALS',
@@ -147,9 +154,11 @@ FOLDERS = [
     ]),
     ('4. Hiring', 'From the application to the hire. The job has one opening, so accepting the offer fills it. '
                   'The CV is postman/sample-cv.pdf: if Postman cannot find it, pick it again in the Body tab.', [
-        step('Apply with a CV', 'POST', '/api/jobs/{{jobUuid}}/applications', auth=CANDIDATE, expect=201,
-             form={'cv': 'sample-cv.pdf', 'coverLetter': 'I would love to join your team.'},
-             save={'applicationUuid': 'uuid'}, check={'status': 'SUBMITTED'}),
+        step('Apply with the CV of the account', 'POST', '/api/jobs/{{jobUuid}}/applications', auth=CANDIDATE, expect=201,
+             form={'coverLetter': 'I would love to join your team.'},
+             save={'applicationUuid': 'uuid'}, check={'status': 'SUBMITTED', 'cvFileName': 'sample-cv.pdf'},
+             description='Without a cv part the application gets its own copy of the account CV: changing the account '
+                         'CV later does not change it. A cv part sends another PDF for this application only.'),
         step('Apply twice', 'POST', '/api/jobs/{{jobUuid}}/applications', auth=CANDIDATE, expect=409,
              form={'cv': 'sample-cv.pdf'}, code='ApplicationAlreadyExists'),
         step('My applications', 'GET', '/api/applications/mine', auth=CANDIDATE),
@@ -311,6 +320,8 @@ FOLDERS = [
         step('The employer uploads a profile picture', 'PUT', '/api/account/avatar', auth=EMPLOYER,
              form={'file': 'sample-logo.png'}, save={'avatar': 'avatar'}),
         step('The employer removes it', 'DELETE', '/api/account/avatar', auth=EMPLOYER, check={'avatar': None}),
+        step('Only a candidate keeps a CV', 'PUT', '/api/account/cv', auth=EMPLOYER, form={'file': 'sample-cv.pdf'},
+             expect=403),
         step('Another company\'s employer cannot edit it', 'PUT', '/api/companies/{{employerCompanyId}}', auth=RECRUITER,
              expect=403, code='CompanyNotAuthorized',
              body={'name': 'Orbit {{run}}', 'sectorIds': [], 'officeCityIds': [], 'technologyIds': []}),
@@ -576,7 +587,7 @@ def verify(env_path):
                 for key, value in s['form'].items():
                     if key in FILES:
                         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"; filename="{value}"\r\n'
-                                     f'Content-Type: {FILES[key]}\r\n\r\n'.encode() + (OUT / value).read_bytes() + b'\r\n')
+                                     f'Content-Type: {CONTENT_TYPES[pathlib.Path(value).suffix]}\r\n\r\n'.encode() + (OUT / value).read_bytes() + b'\r\n')
                     else:
                         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
                 parts.append(f'--{boundary}--\r\n'.encode())

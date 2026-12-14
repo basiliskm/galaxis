@@ -42,6 +42,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -65,6 +66,7 @@ public class UserService implements IUserService {
     private final ApplicationEventPublisher events;
     private final TechnologyChoices technologyChoices;
     private final Clock clock;
+    private final UploadedFiles uploadedFiles;
 
     @Override
     @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
@@ -81,6 +83,14 @@ public class UserService implements IUserService {
             VerificationException.class })
     public UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
+        return registerCandidate(dto, null, client);
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
+            VerificationException.class })
+    public UserReadOnlyDTO registerCandidate(CandidateRegisterDTO dto, MultipartFile cv, ClientInfo client)
+            throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
         CandidateLists lists = checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(),
                 dto.jobCategoryIds(), dto.birthDate(), dto.cityId(), dto.technologies());
         verificationService.consume(dto.verificationToken(), VerificationPurpose.SIGNUP, dto.email());
@@ -90,6 +100,14 @@ public class UserService implements IUserService {
         user.changeProfile(lists.employmentStatus(), lists.jobCategories());
         user.changePersonalDetails(dto.birthDate(), lists.city());
         user.changeTechnologies(lists.technologies());
+        if (cv != null && !cv.isEmpty()) {
+            // Πρώτα όλοι οι έλεγχοι και ο κωδικός· το αρχείο γράφεται τελευταίο, και σβήνεται αν δεν περάσει το commit.
+            try {
+                user.changeCv(uploadedFiles.replaceCv(null, cv));
+            } catch (EntityInvalidStateException e) {
+                throw new IllegalStateException("A new candidate must be able to keep a CV", e);
+            }
+        }
         user = userRepository.save(user);
         loginHistory.record(user, LoginEvent.SIGNUP, client);
         // Το email καλωσορίσματος φεύγει μετά το commit, από τον WelcomeMailer.

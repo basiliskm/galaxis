@@ -274,6 +274,9 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 
 **user_details.avatar_path** (από το `V11`): η εικόνα προφίλ, σχετικά με τον φάκελο των uploads.
 
+**user_details.cv_file_name / cv_size_bytes / cv_storage_path** (από το `V26`): το βιογραφικό του
+λογαριασμού· ή όλα κενά ή όλα γεμάτα (`ck_user_details_cv`). Μόνο υποψήφιοι (§22).
+
 **user_log**:
 - `user_id` (FK, κενό) και `log_date DATETIME(6)`.
 - `event_id` (λίστα LOGIN_EVENTS).
@@ -372,6 +375,7 @@ URLs και στο `sub` του JWT), `firstname`, `lastname`.
 | `V23__no_approval_and_head_of_hr.sql` | καταργείται η έγκριση: ό,τι περίμενε γίνεται ενεργό, ό,τι είχε απορριφθεί κλείνει (ανενεργός λογαριασμός)· φεύγουν οι στήλες `approval_id` και η λίστα `APPROVAL_STATUS`· νέο `recruiter_profiles.is_hr`, με τον πρώτο recruiter κάθε εταιρείας Head of HR (§14) |
 | `V24__salary_rates.sql` | ο υπολογιστής μισθού: οι πίνακες `salary_rate_years` (εισφορές, πλαφόν, πηγή, ενεργό έτος), `salary_tax_brackets` (κλίμακα ανά ηλικία και παιδιά) και `salary_tax_reductions` (μείωση φόρου ανά παιδιά)· το 2026 ως **ανενεργό** πρόχειρο (§20) |
 | `V25__job_city_and_experience_level.sql` | η πόλη της αγγελίας γίνεται λίστα (`job_postings.city_id` → `CITY`, το `location` περνά όπου ταιριάζει το όνομα και φεύγει), νέα κλειδωμένη λίστα `EXPERIENCE_LEVEL` και `experience_level_id`, έξι νέες πόλεις, οι triggers ελέγχουν και τις δύο λίστες (§21) |
+| `V26__candidate_cv.sql` | το βιογραφικό του λογαριασμού: `cv_file_name`, `cv_size_bytes`, `cv_storage_path` στο `user_details`, με CHECK «όλα ή κανένα» (§22) |
 | `db/checks/schema_check.sql` | μόνο ανάγνωση. Βρίσκει πίνακες ή στήλες χωρίς σχόλιο, πίνακες χωρίς audit πεδία ή χωρίς trigger, και στήλες ENUM / CHECK με λίστα κειμένου. Κενό αποτέλεσμα = OK. Το τρέχει το `SchemaCheckTest` σε κάθε build. |
 
 Κανένα `id` δεν αλλάζει. Όλα τα FK των υπαρχόντων δεδομένων μένουν όπως είναι, και τα
@@ -654,7 +658,7 @@ admin, λάθος ΑΦΜ και πόλη), το `company-recruiters.spec` και
 - **Αρχεία:** στον δίσκο, στο `uploads/images/`, με τυχαίο όνομα (`<uuid>.png|jpg|webp`), όπως τα
   βιογραφικά. PNG, JPEG ή WebP, έως 2 MB· ο τύπος κρίνεται από τα πρώτα bytes, όχι από το όνομα.
 - **Αλλαγή:** η νέα εικόνα γράφεται πρώτα· η παλιά σβήνεται μόνο αν περάσει το commit, και η νέα
-  σβήνεται αν δεν περάσει (`ImageFiles`).
+  σβήνεται αν δεν περάσει (`UploadedFiles`, που κάνει το ίδιο και για το βιογραφικό του λογαριασμού, §22).
 - **API:** `PUT` / `DELETE /api/account/avatar` (ο ίδιος ο χρήστης), `PUT` / `DELETE
   /api/companies/{id}/logo` (όσοι αλλάζουν την εταιρεία, §15), `GET /api/images/{name}` (δημόσιο,
   με cache ενός έτους, αφού κάθε ανέβασμα παίρνει νέο όνομα). Το DTO δίνει μόνο το όνομα
@@ -838,3 +842,30 @@ admin, λάθος ΑΦΜ και πόλη), το `company-recruiters.spec` και
   `JobPostingRepositoryTest` σε MySQL (πόλη, εμπειρία, μισθός, κλάδος, ταξινόμηση με κενά στο τέλος)·
   `JobPostingRestControllerTest` (τα νέα φίλτρα από το query string)· στο frontend `job-list`, `job-form`, `job-search`.
 - **Postman:** `cityId` και `experienceLevel` στις αγγελίες, και το βήμα «Filter by city, experience and salary».
+
+## 22. Βιογραφικό στον λογαριασμό
+
+Αίτημα χρήστη 14/12: ο υποψήφιος κρατά ένα βιογραφικό στον λογαριασμό του, προαιρετικά από την
+εγγραφή, και η φόρμα της αίτησης το προτείνει.
+
+- **Στήλες** (`V26`): `cv_file_name`, `cv_size_bytes`, `cv_storage_path` στο `user_details`. Ο τύπος
+  είναι πάντα PDF, άρα δεν κρατιέται. Μόνο υποψήφιος (`User.changeCv`, αλλιώς `EntityInvalidStateException`).
+- **Η αίτηση κρατά δικό της αντίγραφο.** Χωρίς αρχείο στην αίτηση, το `ApplicationService.apply` αντιγράφει
+  το αρχείο του λογαριασμού σε νέο όνομα (`FileStorageService.copyCv`). Έτσι η εταιρεία βλέπει πάντα αυτό
+  που της στάλθηκε, ακόμη κι αν ο υποψήφιος αλλάξει ή σβήσει αργότερα το βιογραφικό του λογαριασμού.
+  Χωρίς αρχείο και χωρίς βιογραφικό λογαριασμού → `CvInvalidArgument` (400).
+- **Αλλαγή:** το νέο αρχείο γράφεται πρώτα· το παλιό σβήνεται μόνο αν περάσει το commit (`UploadedFiles.replaceCv`).
+- **API:** `PUT /api/account/cv` (multipart `file`), `GET /api/account/cv` (λήψη, με το αρχικό όνομα),
+  `DELETE /api/account/cv`· μόνο `ROLE_CANDIDATE` (403 για τους άλλους). Το `UserReadOnlyDTO` δίνει
+  `cvFileName` και `cvSizeBytes`, ποτέ τη διαδρομή.
+- **Εγγραφή:** το `POST /api/auth/register` δέχεται και multipart: το ίδιο JSON στο μέρος `data` και το PDF
+  στο `cv`. Χωρίς αρχείο μένει το JSON όπως πριν. Το βιογραφικό γράφεται στην ίδια συναλλαγή με τον λογαριασμό.
+- **Frontend:** component `cv-upload` (όνομα, μέγεθος, Ανέβασμα / Αλλαγή / Λήψη / Αφαίρεση· ο έλεγχος PDF και
+  5 MB στο `shared/cv.ts`). Στον λογαριασμό ανεβαίνει αμέσως· στην εγγραφή κρατιέται ως το τελευταίο βήμα.
+  Στην αγγελία, αν υπάρχει βιογραφικό λογαριασμού, είναι προεπιλεγμένο («Το βιογραφικό του λογαριασμού μου»)
+  με επιλογή «Άλλο αρχείο, μόνο για αυτή την αίτηση»· αλλιώς ζητά αρχείο, με σύνδεσμο προς τον λογαριασμό.
+- **Tests:** `UserCvTest`, `ApplicationServiceTest` (αντίγραφο / 400), `FileStorageServiceTest` (το αντίγραφο ζει
+  μετά τη διαγραφή του αρχικού), `ApplicationRestControllerTest`, και σε MySQL το
+  `IdentityFlowIntegrationTest` (εγγραφή με βιογραφικό → αίτηση χωρίς αρχείο → αλλαγή και διαγραφή του λογαριασμού
+  → η αίτηση δίνει ακόμη το αρχικό· 400 χωρίς κανένα· 403 για εργοδότη). Στο frontend `cv-upload`, `cv`, `register`, `auth.service`.
+- **Postman:** «Keep a CV in the account», «My CV», «Apply with the CV of the account», «Only a candidate keeps a CV».
