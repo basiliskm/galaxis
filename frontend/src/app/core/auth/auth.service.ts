@@ -9,6 +9,8 @@ import {
   AuthResponse,
   EmployerRegisterRequest,
   EmployerSignupRequest,
+  OAuthProvider,
+  OAuthResult,
   RegisterRequest,
   Role,
   SignupRequest,
@@ -44,12 +46,29 @@ export class AuthService {
 
   login(username: string, password: string): Observable<User> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { username, password }).pipe(
-      tap((response) => {
-        localStorage.setItem(TOKEN_STORAGE_KEY, response.token);
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(response.user));
-        this.currentUser.set(response.user);
-      }),
+      tap((response) => this.signIn(response)),
       map((response) => response.user),
+    );
+  }
+
+  // Google / GitHub (docs/02 §23): όσοι πάροχοι είναι ανοιχτοί στο backend.
+  providers(): Observable<OAuthProvider[]> {
+    return this.http.get<OAuthProvider[]>(`${this.apiUrl}/providers`);
+  }
+
+  // Εδώ πηγαίνει ο browser (όχι XHR): το backend τον στέλνει στον πάροχο.
+  providerUrl(provider: OAuthProvider): string {
+    return `${this.apiUrl}/oauth2/authorization/${provider}`;
+  }
+
+  // Το εισιτήριο της επιστροφής: γνωστός χρήστης → συνδέεται εδώ· νέος → τα στοιχεία της εγγραφής.
+  exchangeOAuthTicket(ticket: string): Observable<OAuthResult> {
+    return this.http.post<OAuthResult>(`${this.apiUrl}/oauth/ticket`, { ticket }).pipe(
+      tap((result) => {
+        if (result.login) {
+          this.signIn(result.login);
+        }
+      }),
     );
   }
 
@@ -112,6 +131,11 @@ export class AuthService {
 
   changeEmail(verificationToken: string): Observable<User> {
     return this.http.put<User>(`${this.accountUrl}/email`, { verificationToken }).pipe(tap((user) => this.store(user)));
+  }
+
+  private signIn(response: AuthResponse): void {
+    localStorage.setItem(TOKEN_STORAGE_KEY, response.token);
+    this.store(response.user);
   }
 
   private store(user: User): void {

@@ -4,6 +4,7 @@ import gr.aueb.cf.galaxis.authentication.CandidateRegistered;
 import org.springframework.context.ApplicationEventPublisher;
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.authentication.LoginHistory;
+import gr.aueb.cf.galaxis.authentication.OAuthLoginService;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
@@ -77,6 +78,7 @@ class UserServiceTest {
     @Spy private Mapper mapper;
     @Mock private ApplicationEventPublisher events;
     @Mock private UploadedFiles uploadedFiles;
+    @Mock private OAuthLoginService oauthLoginService;
 
     private UserService userService;
 
@@ -100,7 +102,7 @@ class UserServiceTest {
     void setUp() {
         userService = new UserService(userRepository, recruiterProfileRepository, companyRepository,
                 codeListService, loginHistory, verificationService, passwordEncoder, mapper, events,
-                new TechnologyChoices(codeListService), CLOCK, uploadedFiles);
+                new TechnologyChoices(codeListService), CLOCK, uploadedFiles, oauthLoginService);
     }
 
     private static CandidateRegisterDTO candidate(String username, String email) {
@@ -110,7 +112,7 @@ class UserServiceTest {
     private static CandidateRegisterDTO candidate(String username, String email, LocalDate birthDate,
                                                   List<TechnologySkillInsertDTO> technologies) {
         return new CandidateRegisterDTO(username, email, "Secret#123", "Secret#123", "Maria", "Papadopoulou",
-                1L, List.of(2L, 2L), birthDate, 3L, technologies, "token", "el");
+                1L, List.of(2L, 2L), birthDate, 3L, technologies, "token", null, "el");
     }
 
     private static TechnologySkillInsertDTO skill(Long id, Integer level) {

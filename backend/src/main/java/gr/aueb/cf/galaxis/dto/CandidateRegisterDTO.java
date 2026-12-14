@@ -24,11 +24,9 @@ public record CandidateRegisterDTO(
         @NotBlank @Email @Size(max = 150)
         String email,
 
-        @NotNull
         @Pattern(regexp = PasswordRule.REGEX, message = PasswordRule.MESSAGE)
         String password,
 
-        @NotNull
         String confirmPassword,
 
         @NotBlank @Size(max = 100)
@@ -49,12 +47,33 @@ public record CandidateRegisterDTO(
         @NotEmpty @Size(max = 20)
         List<@NotNull @Valid TechnologySkillInsertDTO> technologies,
 
-        @NotBlank @Size(max = 100)
+        @Size(max = 100)
         String verificationToken,
+
+        @Size(max = 100)
+        String identityToken,
 
         @Pattern(regexp = MailLanguage.REGEX, message = MailLanguage.MESSAGE)
         String language
 ) {
+    // Η απόδειξη του email: ο κωδικός που στάλθηκε (verificationToken) Ή η σύνδεση με Google / GitHub
+    // (identityToken, docs/02 §23). Με τον πάροχο ο κωδικός πρόσβασης είναι προαιρετικός (απόφαση χρήστη).
+    @JsonIgnore
+    @AssertTrue(message = "give either the verification token of the email or the identity token, not both")
+    public boolean isEmailProven() {
+        return given(verificationToken) != given(identityToken);
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "must not be null")
+    public boolean isPasswordGiven() {
+        return given(identityToken) || password != null;
+    }
+
+    private static boolean given(String token) {
+        return token != null && !token.isBlank();
+    }
+
     @JsonIgnore
     @AssertTrue(message = "the two passwords must be the same")
     public boolean isPasswordConfirmed() {

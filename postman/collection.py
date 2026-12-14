@@ -398,6 +398,28 @@ FOLDERS = [
                    'reductions': [{'children': 0, 'amount': 777, 'phaseOutFrom': None, 'phaseOutPer1000': 0}]},
              description='Nothing is saved: the year 2100 is only an example of a wrong scale.'),
     ]),
+    ('14. Login with Google or GitHub', 'The round trip to Google or GitHub happens in the browser '
+                                        '(GET /api/auth/oauth2/authorization/{provider}) and cannot run here. These '
+                                        'requests check what the API does around it.', [
+        step('Providers that are open (public)', 'GET', '/api/auth/providers',
+             description='google and github, only those with a client id and secret in the .env of the server '
+                         '(GOOGLE_*, GITHUB_*). Empty: the screens show no buttons.'),
+        step('A ticket that is not valid', 'POST', '/api/auth/oauth/ticket', body={'ticket': 'no-such-ticket'},
+             expect=400, code='OAUTH_TICKET_INVALID',
+             description='After Google or GitHub the browser lands on /oauth#ticket=..., and the screen trades the '
+                         'ticket here once, within 2 minutes: a known user gets the JWT, a new email the sign-up '
+                         'details and an identityToken.'),
+        step('A sign-up needs the email code or Google / GitHub', 'POST', '/api/auth/register', expect=400,
+             code='VALIDATION_ERROR',
+             body={'username': 'nobody_oauth', 'email': 'nobody_oauth@example.com', 'password': '{{password}}',
+                   'confirmPassword': '{{password}}', 'firstname': 'No', 'lastname': 'Proof',
+                   'employmentStatusId': 1, 'jobCategoryIds': [1], 'birthDate': '1990-05-01', 'cityId': 1,
+                   'technologies': [{'technologyId': 1, 'level': 5}], 'language': 'en'},
+             check={'errors.emailProven': 'give either the verification token of the email or the identity token, '
+                                          'not both'},
+             description='The email is proven by verificationToken (the code of the email) or identityToken '
+                         '(Google / GitHub), never both. Only with identityToken may the password be left out.'),
+    ]),
 ]
 
 # Postman

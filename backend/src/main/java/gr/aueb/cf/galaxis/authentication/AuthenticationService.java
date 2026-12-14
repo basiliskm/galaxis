@@ -15,11 +15,13 @@ import gr.aueb.cf.galaxis.dto.PasswordResetStartDTO;
 import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.CodeLists;
+import gr.aueb.cf.galaxis.model.IdentityProvider;
 import gr.aueb.cf.galaxis.model.LoginEvent;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.model.UserCredential;
 import gr.aueb.cf.galaxis.model.VerificationCode;
 import gr.aueb.cf.galaxis.model.VerificationPurpose;
+import gr.aueb.cf.galaxis.repository.UserIdentityRepository;
 import gr.aueb.cf.galaxis.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -42,6 +44,7 @@ public class AuthenticationService {
     public static final Duration LOCK_DURATION = Duration.ofMinutes(15);
 
     private final UserRepository userRepository;
+    private final UserIdentityRepository identityRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final LoginHistory loginHistory;
@@ -51,10 +54,11 @@ public class AuthenticationService {
 
     private final String dummyHash;
 
-    public AuthenticationService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                                 LoginHistory loginHistory, VerificationService verificationService, Mapper mapper,
-                                 Clock clock) {
+    public AuthenticationService(UserRepository userRepository, UserIdentityRepository identityRepository,
+                                 PasswordEncoder passwordEncoder, JwtService jwtService, LoginHistory loginHistory,
+                                 VerificationService verificationService, Mapper mapper, Clock clock) {
         this.userRepository = userRepository;
+        this.identityRepository = identityRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.loginHistory = loginHistory;
@@ -97,10 +101,28 @@ public class AuthenticationService {
 
         credential.recordSuccessfulLogin(now);
         loginHistory.record(user, LoginEvent.LOGIN_OK, client);
+        return issue(user);
+    }
 
+    // Με Google / GitHub (OAuthLoginService): ο πάροχος απέδειξε ποιος είναι, άρα και ένα κλείδωμα από
+    // λάθος κωδικούς λύνεται, όπως με ένα σωστό login. Ο ανενεργός λογαριασμός μένει έξω.
+    @Transactional(noRollbackFor = AuthenticationException.class)
+    public AuthenticationResponseDTO loginWithProvider(long userId, IdentityProvider provider, ClientInfo client) {
+        Instant now = Instant.now(clock);
+        User user = userRepository.findById(userId).orElseThrow(AuthenticationService::invalidCredentials);
+        if (!user.isEnabled()) {
+            loginHistory.record(user, LoginEvent.LOGIN_FAIL, client);
+            throw new DisabledException("Account is not active");
+        }
+        user.getCredential().recordSuccessfulLogin(now);
+        identityRepository.findByUserAndProvider(user, provider).ifPresent(identity -> identity.recordLogin(now));
+        loginHistory.record(user, LoginEvent.LOGIN_OK, client);
+        return issue(user);
+    }
+
+    private AuthenticationResponseDTO issue(User user) {
         List<String> roles = user.getRoles().stream().map(CodeLists.ROLE::ucodeOf).toList();
         String token = jwtService.generateToken(user.getUuid().toString(), user.getId(), roles);
-
         return new AuthenticationResponseDTO(token, jwtService.getExpirationMillis() / 1000,
                 mapper.mapToUserReadOnlyDTO(user));
     }

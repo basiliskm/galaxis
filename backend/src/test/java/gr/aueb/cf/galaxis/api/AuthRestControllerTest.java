@@ -24,6 +24,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import gr.aueb.cf.galaxis.authentication.OAuthLoginService;
+import gr.aueb.cf.galaxis.authentication.OAuthProviders;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
@@ -52,6 +54,8 @@ class AuthRestControllerTest {
     @MockitoBean private JwtService jwtService;
     @MockitoBean private CustomUserDetailsService userDetailsService;
     @MockitoBean private VerificationService verificationService;
+    @MockitoBean private OAuthLoginService oauthLoginService;
+    @MockitoBean private OAuthProviders oauthProviders;
 
     private static final String VALID_REGISTRATION = """
             {"username": "maria", "email": "maria@example.com", "password": "Secret#123",
@@ -166,7 +170,8 @@ class AuthRestControllerTest {
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(noToken))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.verificationToken").exists());
+                // ούτε κωδικός του email ούτε Google / GitHub (docs/02 §23)
+                .andExpect(jsonPath("$.errors.emailProven").exists());
     }
 
     @Test

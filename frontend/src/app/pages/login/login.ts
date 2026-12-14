@@ -7,10 +7,11 @@ import { apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Busy } from '../../shared/busy';
+import { OAuthButtons } from '../../components/oauth-buttons/oauth-buttons';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, Busy],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, Busy, OAuthButtons],
   templateUrl: './login.html',
 })
 export class Login {
@@ -58,7 +59,7 @@ export class Login {
     return typeof value === 'string' ? value : '';
   }
 
-  private returnUrl(): string {
+  returnUrl(): string {
     const url = this.route.snapshot.queryParamMap.get('returnUrl');
     return url && url.startsWith('/') && !url.startsWith('//') ? url : '/';
   }

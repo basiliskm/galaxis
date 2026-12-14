@@ -3,6 +3,8 @@ package gr.aueb.cf.galaxis.service;
 import gr.aueb.cf.galaxis.authentication.CandidateRegistered;
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.authentication.LoginHistory;
+import gr.aueb.cf.galaxis.authentication.OAuthLoginService;
+import gr.aueb.cf.galaxis.authentication.ProviderProfile;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
@@ -67,6 +69,7 @@ public class UserService implements IUserService {
     private final TechnologyChoices technologyChoices;
     private final Clock clock;
     private final UploadedFiles uploadedFiles;
+    private final OAuthLoginService oauthLoginService;
 
     @Override
     @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
@@ -93,9 +96,9 @@ public class UserService implements IUserService {
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
         CandidateLists lists = checkCandidate(dto.username(), dto.email(), dto.employmentStatusId(),
                 dto.jobCategoryIds(), dto.birthDate(), dto.cityId(), dto.technologies());
-        verificationService.consume(dto.verificationToken(), VerificationPurpose.SIGNUP, dto.email());
+        ProviderProfile identity = proveEmail(dto.verificationToken(), dto.identityToken(), dto.email());
 
-        User user = new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
+        User user = new User(dto.username(), dto.email(), passwordHash(dto.password()),
                 dto.firstname(), dto.lastname(), Role.CANDIDATE);
         user.changeProfile(lists.employmentStatus(), lists.jobCategories());
         user.changePersonalDetails(dto.birthDate(), lists.city());
@@ -109,6 +112,9 @@ public class UserService implements IUserService {
             }
         }
         user = userRepository.save(user);
+        if (identity != null) {
+            oauthLoginService.signedUp(dto.identityToken(), identity, user);
+        }
         loginHistory.record(user, LoginEvent.SIGNUP, client);
         // Το email καλωσορίσματος φεύγει μετά το commit, από τον WelcomeMailer.
         events.publishEvent(new CandidateRegistered(user.getUuid(), user.getEmail(), user.getFirstname(),
@@ -134,10 +140,13 @@ public class UserService implements IUserService {
     public UserReadOnlyDTO registerEmployer(EmployerRegisterDTO dto, ClientInfo client)
             throws EntityAlreadyExistsException, EntityInvalidArgumentException, VerificationException {
         CodeListValue city = checkEmployer(dto.details());
-        verificationService.consume(dto.verificationToken(), VerificationPurpose.SIGNUP, dto.email());
+        ProviderProfile identity = proveEmail(dto.verificationToken(), dto.identityToken(), dto.email());
 
-        User user = userRepository.save(new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
+        User user = userRepository.save(new User(dto.username(), dto.email(), passwordHash(dto.password()),
                 dto.firstname(), dto.lastname(), Role.RECRUITER));
+        if (identity != null) {
+            oauthLoginService.signedUp(dto.identityToken(), identity, user);
+        }
         // Όποιος γράφει την εταιρεία γίνεται ο πρώτος Head of HR της.
         Company company = companyRepository.save(Company.registered(normalizeName(dto.companyName()), dto.vatNumber(),
                 city, dto.website()));
@@ -146,6 +155,23 @@ public class UserService implements IUserService {
 
         log.info("Employer registered uuid={} company id={}", user.getUuid(), company.getId());
         return mapper.mapToUserReadOnlyDTO(user);
+    }
+
+    // Το email αποδεικνύεται με τον κωδικό του email, ή με τη σύνδεση στο Google / GitHub· τότε επιστρέφει
+    // ποιος είναι ο λογαριασμός του παρόχου, για να μπει στον νέο χρήστη.
+    private ProviderProfile proveEmail(String verificationToken, String identityToken, String email)
+            throws VerificationException {
+        if (identityToken != null && !identityToken.isBlank()) {
+            return oauthLoginService.signupProfile(identityToken, email);
+        }
+        verificationService.consume(verificationToken, VerificationPurpose.SIGNUP, email);
+        return null;
+    }
+
+    // Χωρίς κωδικό (εγγραφή με πάροχο): ένας τυχαίος που κανείς δεν ξέρει. Αν τον θελήσει, ο χρήστης
+    // ορίζει δικό του με το «Ξέχασες τον κωδικό;». (Το BCrypt δέχεται ως 72 bytes: ένα UUID είναι 36.)
+    private String passwordHash(String password) {
+        return passwordEncoder.encode(password != null ? password : UUID.randomUUID().toString());
     }
 
     @Override

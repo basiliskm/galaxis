@@ -15,6 +15,7 @@ public final class CodeLists {
     public static final String APPLICATION_STATUS = "APPLICATION_STATUS";
     public static final String VERIFICATION_PURPOSE = "VERIFICATION_PURPOSE";
     public static final String EXPERIENCE_LEVEL = "EXPERIENCE_LEVEL";
+    public static final String IDENTITY_PROVIDER = "IDENTITY_PROVIDER";
 
     public static final String JOB_CATEGORY_PREFIX = "CAT_";
 
@@ -72,9 +73,12 @@ public final class CodeLists {
             new EnumBinding<>(VerificationPurpose.class, VERIFICATION_PURPOSE, "VER_");
     public static final EnumBinding<ExperienceLevel> EXPERIENCE_LEVEL_ENUM =
             new EnumBinding<>(ExperienceLevel.class, EXPERIENCE_LEVEL, "EXP_");
+    public static final EnumBinding<IdentityProvider> IDENTITY_PROVIDER_ENUM =
+            new EnumBinding<>(IdentityProvider.class, IDENTITY_PROVIDER, "IDP_");
 
     public static final List<EnumBinding<?>> ENUMS = List.of(ROLE, ACCOUNT_STATUS, LOGIN_EVENT, WORK_MODE_ENUM,
-            EMPLOYMENT_TYPE_ENUM, JOB_STATUS_ENUM, APPLICATION_STATUS_ENUM, VERIFICATION_PURPOSE_ENUM, EXPERIENCE_LEVEL_ENUM);
+            EMPLOYMENT_TYPE_ENUM, JOB_STATUS_ENUM, APPLICATION_STATUS_ENUM, VERIFICATION_PURPOSE_ENUM, EXPERIENCE_LEVEL_ENUM,
+            IDENTITY_PROVIDER_ENUM);
 
     private CodeLists() {
     }

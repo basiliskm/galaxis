@@ -11,6 +11,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    path: 'oauth',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/oauth/oauth').then((m) => m.OAuthLanding),
+  },
+  {
     path: 'forgot-password',
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),

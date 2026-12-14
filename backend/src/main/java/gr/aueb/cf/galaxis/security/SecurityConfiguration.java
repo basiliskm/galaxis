@@ -1,5 +1,9 @@
 package gr.aueb.cf.galaxis.security;
 
+import gr.aueb.cf.galaxis.authentication.GitHubUserService;
+import gr.aueb.cf.galaxis.authentication.NoProviderTokens;
+import gr.aueb.cf.galaxis.authentication.OAuthProviders;
+import gr.aueb.cf.galaxis.authentication.OAuthRedirects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -11,6 +15,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -30,11 +35,16 @@ public class SecurityConfiguration {
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
     private final CustomAccessDeniedHandler accessDeniedHandler;
 
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+
     @Value("${app.cors.allowed-origins}")
     private List<String> allowedOrigins;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, OAuthProviders providers,
+                                                   GitHubUserService gitHubUsers, OAuthRedirects oauthRedirects)
+            throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
@@ -42,7 +52,9 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/register/code",
                                 "/api/auth/register/employer", "/api/auth/register/employer/code", "/api/auth/login",
                                 "/api/auth/verifications/*", "/api/auth/password-reset",
-                                "/api/auth/password-reset/code").permitAll()
+                                "/api/auth/password-reset/code", "/api/auth/oauth/ticket").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/providers", OAuthProviders.AUTHORIZATION_BASE + "/*",
+                                OAuthProviders.CALLBACK_BASE + "/*").permitAll()
                         .requestMatchers("/api/code-lists", "/api/code-lists/*/values", "/api/code-lists/*/values/**",
                                 "/api/code-lists/*/order").hasRole("ADMIN")
                         .requestMatchers("/api/salary/years", "/api/salary/years/**").hasRole("ADMIN")
@@ -76,6 +88,19 @@ public class SecurityConfiguration {
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler));
+        // Google / GitHub, μόνο όσοι έχουν client id και secret στο .env (docs/02 §23).
+        if (!providers.registrations().isEmpty()) {
+            http.oauth2Login(oauth -> oauth
+                    .clientRegistrationRepository(new InMemoryClientRegistrationRepository(providers.registrations()))
+                    .authorizedClientRepository(new NoProviderTokens())
+                    .authorizationEndpoint(endpoint -> endpoint.baseUri(OAuthProviders.AUTHORIZATION_BASE))
+                    .redirectionEndpoint(endpoint -> endpoint.baseUri(OAuthProviders.CALLBACK_BASE + "/*"))
+                    .userInfoEndpoint(info -> info.userService(gitHubUsers))
+                    // καμία σελίδα login στο backend: η οθόνη είναι του frontend
+                    .loginPage(frontendUrl + "/login")
+                    .successHandler(oauthRedirects)
+                    .failureHandler(oauthRedirects));
+        }
         return http.build();
     }
 

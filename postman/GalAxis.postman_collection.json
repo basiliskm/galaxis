@@ -5894,6 +5894,145 @@
           }
         }
       ]
+    },
+    {
+      "name": "14. Login with Google or GitHub",
+      "description": "The round trip to Google or GitHub happens in the browser (GET /api/auth/oauth2/authorization/{provider}) and cannot run here. These requests check what the API does around it.",
+      "item": [
+        {
+          "name": "Providers that are open (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/providers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "providers"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "google and github, only those with a client id and secret in the .env of the server (GOOGLE_*, GITHUB_*). Empty: the screens show no buttons."
+          }
+        },
+        {
+          "name": "A ticket that is not valid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code OAUTH_TICKET_INVALID\", () => pm.expect(body.code).to.eql(\"OAUTH_TICKET_INVALID\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/oauth/ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "oauth",
+                "ticket"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket\": \"no-such-ticket\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "After Google or GitHub the browser lands on /oauth#ticket=..., and the screen trades the ticket here once, within 2 minutes: a known user gets the JWT, a new email the sign-up details and an identityToken."
+          }
+        },
+        {
+          "name": "A sign-up needs the email code or Google / GitHub",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"errors.emailProven is give either the verification token of the email or the identity token, not both\", () => pm.expect(body.errors.emailProven).to.eql(\"give either the verification token of the email or the identity token, not both\"));",
+                  "pm.test(\"Error code VALIDATION_ERROR\", () => pm.expect(body.code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"nobody_oauth\",\n  \"email\": \"nobody_oauth@example.com\",\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\",\n  \"firstname\": \"No\",\n  \"lastname\": \"Proof\",\n  \"employmentStatusId\": 1,\n  \"jobCategoryIds\": [\n    1\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": 1,\n  \"technologies\": [\n    {\n      \"technologyId\": 1,\n      \"level\": 5\n    }\n  ],\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The email is proven by verificationToken (the code of the email) or identityToken (Google / GitHub), never both. Only with identityToken may the password be left out."
+          }
+        }
+      ]
     }
   ],
   "variable": [

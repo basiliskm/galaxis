@@ -66,11 +66,16 @@ export interface SignupRequest {
   language: 'el' | 'en';
 }
 
-export interface RegisterRequest extends SignupRequest {
-  password: string;
-  confirmPassword: string;
-  verificationToken: string;
+// Το email αποδεικνύεται με τον κωδικό του email (verificationToken) ή με Google / GitHub (identityToken)·
+// με τον πάροχο ο κωδικός πρόσβασης λείπει.
+export interface EmailProof {
+  password?: string;
+  confirmPassword?: string;
+  verificationToken?: string;
+  identityToken?: string;
 }
+
+export interface RegisterRequest extends SignupRequest, EmailProof {}
 
 export interface EmployerSignupRequest {
   username: string;
@@ -84,10 +89,23 @@ export interface EmployerSignupRequest {
   language: 'el' | 'en';
 }
 
-export interface EmployerRegisterRequest extends EmployerSignupRequest {
-  password: string;
-  confirmPassword: string;
-  verificationToken: string;
+export interface EmployerRegisterRequest extends EmployerSignupRequest, EmailProof {}
+
+export type OAuthProvider = 'google' | 'github';
+
+// Νέο email από Google / GitHub: τα στοιχεία της εγγραφής (το όνομα μπορεί να λείπει).
+export interface OAuthSignup {
+  identityToken: string;
+  provider: OAuthProvider;
+  email: string;
+  firstname?: string | null;
+  lastname?: string | null;
+}
+
+// Ένα από τα δύο: login (γνωστός χρήστης) ή signup (νέος).
+export interface OAuthResult {
+  login?: AuthResponse | null;
+  signup?: OAuthSignup | null;
 }
 
 export interface VerificationStarted {

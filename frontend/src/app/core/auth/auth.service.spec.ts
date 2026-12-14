@@ -45,6 +45,23 @@ describe('AuthService', () => {
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe(token);
   });
 
+  it('trades the ticket of Google or GitHub: a login is kept, a sign-up is only handed back', () => {
+    const { auth, http } = create();
+    const token = fakeToken(3600);
+    expect(auth.providerUrl('github')).toBe(`${environment.apiUrl}/auth/oauth2/authorization/github`);
+
+    auth.exchangeOAuthTicket('new-email').subscribe();
+    const signup = http.expectOne(`${environment.apiUrl}/auth/oauth/ticket`);
+    expect(signup.request.body).toEqual({ ticket: 'new-email' });
+    signup.flush({ signup: { identityToken: 'id-1', provider: 'google', email: 'maria@gmail.com' } });
+    expect(auth.loggedIn()).toBe(false);
+
+    auth.exchangeOAuthTicket('known').subscribe();
+    http.expectOne(`${environment.apiUrl}/auth/oauth/ticket`).flush({ login: { token, expiresIn: 3600, user: MARIA } });
+    expect(auth.loggedIn()).toBe(true);
+    expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe(token);
+  });
+
   it('asks the server for a sign-up code and gives back where it went', () => {
     const { auth, http } = create();
     const started = { verificationId: 'v-1', expiresAt: '2026-12-09T10:10:00Z', resendAfterSeconds: 60 };

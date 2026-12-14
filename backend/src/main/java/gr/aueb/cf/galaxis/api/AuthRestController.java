@@ -2,6 +2,8 @@ package gr.aueb.cf.galaxis.api;
 
 import gr.aueb.cf.galaxis.authentication.AuthenticationService;
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
+import gr.aueb.cf.galaxis.authentication.OAuthLoginService;
+import gr.aueb.cf.galaxis.authentication.OAuthProviders;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
@@ -13,6 +15,8 @@ import gr.aueb.cf.galaxis.dto.CandidateSignupDTO;
 import gr.aueb.cf.galaxis.dto.EmployerRegisterDTO;
 import gr.aueb.cf.galaxis.dto.EmployerSignupDTO;
 import gr.aueb.cf.galaxis.dto.ErrorResponseDTO;
+import gr.aueb.cf.galaxis.dto.OAuthResultDTO;
+import gr.aueb.cf.galaxis.dto.OAuthTicketDTO;
 import gr.aueb.cf.galaxis.dto.PasswordResetDTO;
 import gr.aueb.cf.galaxis.dto.PasswordResetStartDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
@@ -45,6 +49,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -57,6 +62,8 @@ public class AuthRestController {
     private final AuthenticationService authenticationService;
     private final IUserService userService;
     private final VerificationService verificationService;
+    private final OAuthLoginService oauthLoginService;
+    private final OAuthProviders oauthProviders;
     private final Mapper mapper;
 
     @Operation(summary = "Sign-up, step 1: check the details and email a 5-digit code",
@@ -208,6 +215,31 @@ public class AuthRestController {
     public ResponseEntity<AuthenticationResponseDTO> login(@Valid @RequestBody AuthenticationRequestDTO dto,
                                                            HttpServletRequest request) {
         return ResponseEntity.ok(authenticationService.authenticate(dto, ClientInfo.of(request)));
+    }
+
+    @Operation(summary = "The outside services that are open for login: google, github",
+            description = "Only those with a client id and secret on the server. The login itself starts in the "
+                    + "browser at GET " + OAuthProviders.AUTHORIZATION_BASE + "/{provider}.",
+            responses = @ApiResponse(responseCode = "200", description = "Provider names, possibly none"))
+    @GetMapping("/providers")
+    public ResponseEntity<List<String>> providers() {
+        return ResponseEntity.ok(oauthProviders.enabled());
+    }
+
+    @Operation(summary = "After Google or GitHub: trade the one-time ticket for a login or the sign-up details",
+            description = "A known user gets the JWT (login). A new email gets the details for the sign-up "
+                    + "form and an identityToken, sent in place of the email code; the password is then optional.",
+            responses = {
+            @ApiResponse(responseCode = "200", description = "login, or signup"),
+            @ApiResponse(responseCode = "400", description = "OAUTH_TICKET_INVALID: expired, used or unknown",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "401", description = "ACCOUNT_DISABLED",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PostMapping("/oauth/ticket")
+    public ResponseEntity<OAuthResultDTO> oauthTicket(@Valid @RequestBody OAuthTicketDTO dto,
+                                                      HttpServletRequest request) throws VerificationException {
+        return ResponseEntity.ok(oauthLoginService.exchange(dto.ticket(), ClientInfo.of(request)));
     }
 
     @Operation(summary = "Log out: every token issued so far stops working",

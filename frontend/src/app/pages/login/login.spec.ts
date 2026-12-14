@@ -19,7 +19,7 @@ describe('Login', () => {
       imports: [Login],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { login } },
+        { provide: AuthService, useValue: { login, providers: () => of([]) } },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
       ],
     });

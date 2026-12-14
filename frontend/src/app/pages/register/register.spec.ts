@@ -7,7 +7,7 @@ import { EmailVerification } from '../../components/verification-dialog/email-ve
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CodeListValue } from '../../shared/interfaces/code-list';
-import { VerificationStarted } from '../../shared/interfaces/user';
+import { OAuthSignup, VerificationStarted } from '../../shared/interfaces/user';
 import { LookupService } from '../../shared/services/lookup.service';
 import { Register } from './register';
 
@@ -62,9 +62,17 @@ describe('Register', () => {
       requestSignupCode?: () => Observable<unknown>;
       requestEmployerSignupCode?: () => Observable<unknown>;
       query?: Record<string, string>;
+      identity?: OAuthSignup;
+      providers?: string[];
     } = {},
   ) {
     localStorage.clear();
+    sessionStorage.clear();
+    if (options.identity) {
+      sessionStorage.setItem('gx.oauthSignup', JSON.stringify(options.identity));
+    }
+    const providers = vi.fn(() => of(options.providers ?? []));
+    const exchangeOAuthTicket = vi.fn(() => of({ login: { token: 't', expiresIn: 1, user: {} } }));
     TestBed.resetTestingModule();
     const getCodeList = vi.fn((code: string) => of(LISTS[code] ?? []));
     const register = vi.fn(options.register ?? (() => of({})));
@@ -79,7 +87,13 @@ describe('Register', () => {
       imports: [Register],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { register, registerEmployer, requestSignupCode, requestEmployerSignupCode } },
+        {
+          provide: AuthService,
+          useValue: {
+            register, registerEmployer, requestSignupCode, requestEmployerSignupCode, providers, exchangeOAuthTicket,
+            providerUrl: (provider: string) => `/api/auth/oauth2/authorization/${provider}`,
+          },
+        },
         { provide: LookupService, useValue: { getCodeList } },
       ],
     });
@@ -92,6 +106,7 @@ describe('Register', () => {
       TestBed.inject(ActivatedRoute).snapshot.queryParams = options.query;
     }
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Register);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -112,7 +127,7 @@ describe('Register', () => {
     return {
       cards,
       fixture, page, element, i18n, navigate, register, registerEmployer, requestSignupCode, requestEmployerSignupCode,
-      verify, forget, getCodeList,
+      verify, forget, getCodeList, exchangeOAuthTicket, navigateByUrl,
       options: options$, toPasswordStep, setPasswords,
     };
   }
@@ -222,6 +237,59 @@ describe('Register', () => {
       language: 'en',
     }, null);
     expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { registered: 1 }, state: { username: 'maria_p' } });
+  });
+
+  it('offers Google and GitHub only when the server has them', () => {
+    const none = render().element;
+    expect(none.querySelector('app-oauth-buttons a')).toBeNull();
+
+    const { element } = render({ providers: ['google', 'github'] });
+    const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('app-oauth-buttons a'));
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Continue with Google', 'Continue with GitHub']);
+    expect(links[0].getAttribute('href')).toBe('/api/auth/oauth2/authorization/google');
+  });
+
+  it('after Google, locks the email and signs up with no email code and no password, then logs in', () => {
+    const identity: OAuthSignup = {
+      identityToken: 'id-1', provider: 'google', email: 'maria@gmail.com', firstname: 'Maria', lastname: null,
+    };
+    const { page, element, fixture, register, requestSignupCode, verify, exchangeOAuthTicket, navigateByUrl } =
+      render({ identity, providers: ['google'] });
+
+    expect(element.querySelector('.alert-info')?.textContent).toContain('signing up with Google as maria@gmail.com');
+    expect(element.querySelector('app-oauth-buttons')).toBeNull();
+    expect(page.form.controls.email.disabled).toBe(true);
+    expect(page.form.controls.firstname.value).toBe('Maria');
+    expect(element.querySelector('button[type="submit"]')?.textContent?.trim()).toBe('Sign up');
+
+    const { email: _typed, ...rest } = VALID;
+    page.form.patchValue(rest);
+    page.continue();
+    fixture.detectChanges();
+
+    expect(requestSignupCode).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
+    expect(register).toHaveBeenCalledWith(
+      { ...VALID, email: 'maria@gmail.com', identityToken: 'id-1', language: 'en' }, null);
+    expect(exchangeOAuthTicket).toHaveBeenCalledWith('id-1');
+    expect(navigateByUrl).toHaveBeenCalledWith('/');
+    expect(sessionStorage.getItem('gx.oauthSignup')).toBeNull();
+  });
+
+  it('drops an expired login with Google and goes back to the normal sign-up', () => {
+    const identity: OAuthSignup = { identityToken: 'id-1', provider: 'github', email: 'maria@gmail.com' };
+    const { page, element, fixture } = render({
+      identity, register: () => throwError(() => apiError(400, 'OAUTH_TICKET_INVALID')),
+    });
+    const { email: _typed, ...rest } = VALID;
+    page.form.patchValue(rest);
+
+    page.continue();
+    fixture.detectChanges();
+
+    expect(element.querySelector('.alert-danger')?.textContent).toContain('has expired');
+    expect(page.identity()).toBeNull();
+    expect(page.form.controls.email.enabled).toBe(true);
   });
 
   it('sends the CV chosen in the details with the registration', () => {

@@ -11,6 +11,8 @@ public class VerificationException extends AppGenericException {
         EXPIRED("VERIFICATION_EXPIRED", HttpStatus.BAD_REQUEST, "The code has expired. Ask for a new code."),
         TOKEN_INVALID("VERIFICATION_TOKEN_INVALID", HttpStatus.BAD_REQUEST,
                 "The email confirmation has expired or was already used. Start again."),
+        OAUTH_TICKET_INVALID("OAUTH_TICKET_INVALID", HttpStatus.BAD_REQUEST,
+                "The login with Google or GitHub has expired or was already used. Try again."),
         TOO_MANY_REQUESTS("VERIFICATION_TOO_MANY_REQUESTS", HttpStatus.TOO_MANY_REQUESTS,
                 "Too many codes for this email. Wait a little and try again.");
 

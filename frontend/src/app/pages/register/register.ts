@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, switchMap } from 'rxjs';
 
 import { CategoryChoice, CategoryOption } from '../../components/category-choice/category-choice';
 import { CvUpload } from '../../components/cv-upload/cv-upload';
@@ -26,6 +26,9 @@ import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
 import { VAT_PATTERN, validVat } from '../../shared/vat';
 import { USERNAME_PATTERN } from '../../shared/username';
 import { Busy } from '../../shared/busy';
+import { OAuthButtons } from '../../components/oauth-buttons/oauth-buttons';
+import { OAuthSignup } from '../../shared/interfaces/user';
+import { forgetSignup, pendingSignup, providerName, takeReturnUrl } from '../../shared/oauth';
 
 type DetailsField =
   | 'username'
@@ -70,7 +73,7 @@ const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice, TechnologyPicker, DateInput, CvUpload, Busy],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice, TechnologyPicker, DateInput, CvUpload, Busy, OAuthButtons],
   providers: [EmailVerification],
   templateUrl: './register.html',
   styleUrl: './register.css',
@@ -115,6 +118,14 @@ export class Register implements OnInit {
   readonly verifiedEmail = signal<string | null>(null);
   private token: string | null = null;
 
+  // Ήρθε από Google / GitHub με νέο email (docs/02 §23): το email είναι ήδη επιβεβαιωμένο και κλειδωμένο,
+  // και δεν ζητείται ούτε κωδικός στο email ούτε κωδικός πρόσβασης.
+  readonly identity = signal<OAuthSignup | null>(pendingSignup());
+  readonly identityNotice = computed(() => {
+    const identity = this.identity();
+    return identity ? { provider: providerName(identity.provider), email: identity.email } : null;
+  });
+
   readonly employmentStatuses = signal<CodeListValue[]>([]);
   readonly jobCategories = signal<CodeListValue[]>([]);
   readonly cities = signal<CodeListValue[]>([]);
@@ -133,6 +144,15 @@ export class Register implements OnInit {
 
   ngOnInit(): void {
     this.choose(this.route.snapshot.queryParamMap.get('type') === 'employer' ? 'employer' : 'candidate');
+    const identity = this.identity();
+    if (identity) {
+      this.form.patchValue({
+        email: identity.email,
+        firstname: identity.firstname ?? '',
+        lastname: identity.lastname ?? '',
+      });
+      this.form.controls.email.disable();
+    }
     forkJoin({
       statuses: this.lookup.getCodeList('EMPLOYMENT_STATUS'),
       categories: this.lookup.getCodeList('JOB_CATEGORY'),
@@ -171,9 +191,21 @@ export class Register implements OnInit {
     }
   }
 
+  // «Με άλλο email»: πίσω στην κανονική εγγραφή.
+  dropIdentity(): void {
+    forgetSignup();
+    this.identity.set(null);
+    this.form.controls.email.enable();
+    this.form.controls.email.setValue('');
+  }
+
   continue(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      return;
+    }
+    if (this.identity()) {
+      this.registerWithIdentity();
       return;
     }
     const details = this.details();
@@ -229,6 +261,36 @@ export class Register implements OnInit {
             state: { username: details.username },
           }),
         error: (error: unknown) => this.registrationFailed(error),
+      });
+  }
+
+  // Με Google / GitHub: ο λογαριασμός γράφεται κατευθείαν, και το ίδιο εισιτήριο φέρνει μετά το login.
+  private registerWithIdentity(): void {
+    const identityToken = this.identity()!.identityToken;
+    this.submitting.set(true);
+    this.error.set(null);
+    const proof = { identityToken, language: this.i18n.lang() };
+    (this.kind() === 'employer'
+      ? this.auth.registerEmployer({ ...this.employer(), ...proof })
+      : this.auth.register({ ...this.details(), ...proof }, this.cv())
+    )
+      .pipe(
+        switchMap(() => this.auth.exchangeOAuthTicket(identityToken)),
+        finalize(() => this.submitting.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          forgetSignup();
+          void this.router.navigateByUrl(takeReturnUrl());
+        },
+        error: (error: unknown) => {
+          this.error.set(error);
+          if (apiErrorBody(error)?.code === 'OAUTH_TICKET_INVALID') {
+            this.dropIdentity();
+            return;
+          }
+          this.markServerErrors(error);
+        },
       });
   }
 

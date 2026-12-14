@@ -466,8 +466,8 @@ container της MySQL με το `--log-bin-trust-function-creators=1`, και �
 
 ## 11. Τι μένει για μετά
 
-- **Login με Google / Apple / GitHub**. Θα χρειαστεί πίνακα
-  `user_identities` (πάροχος + id στον πάροχο → `user_id`). Το σχήμα τον χωρά χωρίς αλλαγές.
+- ~~**Login με Google / Apple / GitHub**~~: έγινε 14/12 για Google και GitHub, με τον πίνακα
+  `user_identities` (§23). Το Apple έμεινε έξω.
 - **Οθόνη ιστορικού** του `user_log` για τον admin, και ξεκλείδωμα / `ACC_LOCKED` από την οθόνη.
 - **Αλλαγή κωδικού** από τον συνδεδεμένο χρήστη, με το `tokens_valid_after` να βγάζει τις άλλες συσκευές. Το «Ξέχασες τον κωδικό;» υπάρχει ήδη (§12).
 - **Καθάρισμα του `verification_codes`:** οι γραμμές μένουν για ιστορικό. Μια προγραμματισμένη εργασία θα μπορούσε να σβήνει όσες είναι πάνω από, π.χ., 30 ημέρες.
@@ -890,3 +890,72 @@ admin, λάθος ΑΦΜ και πόλη), το `company-recruiters.spec` και
   `IdentityFlowIntegrationTest` (εγγραφή με βιογραφικό → αίτηση χωρίς αρχείο → αλλαγή και διαγραφή του λογαριασμού
   → η αίτηση δίνει ακόμη το αρχικό· 400 χωρίς κανένα· 403 για εργοδότη). Στο frontend `cv-upload`, `cv`, `register`, `auth.service`.
 - **Postman:** «Keep a CV in the account», «My CV», «Apply with the CV of the account», «Only a candidate keeps a CV».
+
+## 23. Σύνδεση με Google και GitHub
+
+Αίτημα χρήστη 14/12. Οι αποφάσεις του:
+- **νέος πίνακας** `user_identities` (`V27`), όχι στήλες στο `users`·
+- **επιβεβαιωμένο email που υπάρχει ήδη → ο λογαριασμός συνδέεται αυτόματα**·
+- **κωδικός πρόσβασης προαιρετικός** για όποιον γράφεται μέσω παρόχου.
+
+**Η ροή**
+
+1. Η οθόνη ρωτά `GET /api/auth/providers` και δείχνει «Συνέχεια με Google / GitHub» μόνο για όσους πάροχους
+   έχουν `*_CLIENT_ID` **και** `*_CLIENT_SECRET` στο `.env` (`OAuthProviders`). Χωρίς κανέναν, το backend
+   ξεκινά κανονικά, χωρίς `oauth2Login` — έτσι τρέχουν και τα tests.
+2. Το κουμπί είναι απλός σύνδεσμος: `/api/auth/oauth2/authorization/{google|github}` → πάροχος →
+   `/api/auth/oauth2/code/{provider}`. Εδώ το Spring Security κρατά το `state` του OAuth σε session, και
+   το `OAuthRedirects` το κλείνει αμέσως μετά. Το υπόλοιπο API μένει stateless.
+3. Το `OAuthLoginService.resolve` αποφασίζει, με αυτή τη σειρά:
+   - **(πάροχος, subject)** ήδη στο `user_identities` → login·
+   - αλλιώς **επιβεβαιωμένο email** που ήδη υπάρχει → νέα γραμμή `user_identities` και login·
+   - αλλιώς **εγγραφή**.
+
+   Χωρίς επιβεβαιωμένο email: `#error=email`. Το GitHub το δίνει από το `/user/emails` (scope `user:email`,
+   `GitHubUserService`), το Google από το `email_verified`.
+4. Ο browser πάει στο `/oauth#ticket=…`. Το εισιτήριο είναι στο **fragment**, άρα δεν φτάνει σε server ούτε
+   γράφεται σε logs. Η οθόνη το σβήνει αμέσως από τη γραμμή διευθύνσεων και το ανταλλάσσει στο
+   `POST /api/auth/oauth/ticket`:
+   - **login:** το συνηθισμένο `AuthenticationResponseDTO`. Γράφει `LOGIN_OK` στο `user_log` και
+     `last_login` στη γραμμή του παρόχου. Λύνει και το κλείδωμα από λάθος κωδικούς: ο πάροχος απέδειξε ποιος
+     είναι. Ο ανενεργός λογαριασμός παίρνει `ACCOUNT_DISABLED`.
+   - **signup:** email, όνομα, πάροχος και ένα νέο `identityToken`. Η οθόνη εγγραφής ανοίγει με το email
+     κλειδωμένο και χωρίς βήμα κωδικού. Το `POST /api/auth/register` (και `/register/employer`) παίρνει
+     `identityToken` στη θέση του `verificationToken`:
+     - **ακριβώς ένα** από τα δύο (`emailProven`)·
+     - κωδικός πρόσβασης μόνο χωρίς πάροχο (`passwordGiven`).
+
+     Ο νέος χρήστης παίρνει τυχαίο κωδικό που κανείς δεν ξέρει. Αν θέλει δικό του, τον ορίζει με το «Ξέχασες
+     τον κωδικό;». Μετά την εγγραφή, το ίδιο `identityToken` γίνεται εισιτήριο login, και η οθόνη συνδέει
+     τον χρήστη χωρίς δεύτερο γύρο στον πάροχο.
+
+**Τα εισιτήρια** (`OAuthTickets`)
+- Ζουν στη μνήμη, ως SHA-256.
+- Login: 2 λεπτά, μία χρήση. Εγγραφή: 30 λεπτά, και ξαναχρησιμοποιείται όσο αποτυγχάνει η φόρμα.
+- Λάθος, ληγμένο ή ήδη χρησιμοποιημένο → `400 OAUTH_TICKET_INVALID`.
+- Μια επανεκκίνηση τα χάνει, και ο χρήστης απλώς ξαναπατά το κουμπί. Με περισσότερα από ένα backend θα
+  χρειαζόταν κοινή αποθήκη.
+
+**Τι δεν κρατάμε:** τα access tokens του Google / GitHub (`NoProviderTokens`). Χρειάζονται μόνο για να
+διαβαστεί ποιος είναι ο χρήστης, μέσα στην ίδια κλήση.
+
+**Οι δύο εφαρμογές OAuth** (μία φορά, από τον ιδιοκτήτη του project):
+- **Google:** console.cloud.google.com
+  - APIs & Services → OAuth consent screen (External· scopes `openid`, `email`, `profile`)·
+  - Credentials → Create credentials → OAuth client ID → Web application·
+  - Authorized redirect URI: `http://localhost:8080/api/auth/oauth2/code/google`·
+  - το Client ID και το Client secret μπαίνουν στο `.env` ως `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+- **GitHub:** github.com → Settings → Developer settings → OAuth Apps → New OAuth App
+  - Homepage URL: `http://localhost:4200`·
+  - Authorization callback URL: `http://localhost:8080/api/auth/oauth2/code/github`·
+  - Generate a new client secret· στο `.env` ως `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`.
+- Σε άλλη διεύθυνση αλλάζει το `http://localhost:8080` των callbacks. Το `FRONTEND_URL` λέει πού γυρίζει ο browser.
+
+**Tests**
+- Backend:
+  - `OAuthLoginIntegrationTest` (MySQL): νέο email → εγγραφή χωρίς κωδικό → login με το ίδιο εισιτήριο·
+    γνωστό email → αυτόματη σύνδεση· χωρίς email → τίποτα· έλεγχοι του DTO·
+  - `OAuthPiecesTest`: προφίλ Google / GitHub, επιλογή email του GitHub, λήξη και μία χρήση εισιτηρίων.
+- Frontend: `oauth` (η σελίδα επιστροφής), `register` (εγγραφή με πάροχο, ληγμένο εισιτήριο), `auth.service`.
+- Ο γύρος στον ίδιο τον πάροχο ελέγχεται μόνο με τα πραγματικά κλειδιά, στον browser.
+- **Postman:** φάκελος «14. Login with Google or GitHub».

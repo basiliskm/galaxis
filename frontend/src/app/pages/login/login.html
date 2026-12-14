@@ -14,6 +14,8 @@
           <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
         }
 
+        <app-oauth-buttons [returnUrl]="returnUrl()" />
+
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="mb-3">
             <label class="form-label" for="username">{{ 'login.username' | t }}</label>

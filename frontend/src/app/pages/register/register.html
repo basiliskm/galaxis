@@ -8,6 +8,17 @@
           <div class="alert alert-danger py-2" role="alert">{{ message }}</div>
         }
 
+        @if (identityNotice(); as notice) {
+          <div class="alert alert-info py-2 small d-flex flex-wrap align-items-center gap-2" role="status">
+            <span class="flex-grow-1">{{ 'oauth.signupAs' | t: notice }}</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="dropIdentity()">
+              {{ 'oauth.otherEmail' | t }}
+            </button>
+          </div>
+        } @else if (step() === 'details') {
+          <app-oauth-buttons />
+        }
+
         <form [formGroup]="form" (ngSubmit)="continue()" novalidate [hidden]="step() !== 'details'">
           <div class="kind-switch mb-4" role="radiogroup" [attr.aria-label]="'register.kind' | t">
             <button type="button" class="kind-option" role="radio" [class.active]="kind() === 'candidate'"
@@ -220,7 +231,7 @@
                          [downloadable]="false" (chosen)="cv.set($event)" (removed)="cv.set(null)" />
           }
 
-          <button type="submit" class="btn btn-gx btn-lg w-100 mt-2" [disabled]="submitting()" [gxBusy]="submitting()">{{ 'register.continue' | t }}</button>
+          <button type="submit" class="btn btn-gx btn-lg w-100 mt-2" [disabled]="submitting()" [gxBusy]="submitting()">{{ (identity() ? 'register.submit' : 'register.continue') | t }}</button>
         </form>
 
         @if (step() === 'password') {

@@ -27,6 +27,10 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import gr.aueb.cf.galaxis.authentication.GitHubUserService;
+import gr.aueb.cf.galaxis.authentication.OAuthLoginService;
+import gr.aueb.cf.galaxis.authentication.OAuthProviders;
+import gr.aueb.cf.galaxis.authentication.OAuthRedirects;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
@@ -61,6 +65,11 @@ class SecurityRulesTest {
     @MockitoBean private ILookupService lookupService;
     @MockitoBean private AuthenticationService authenticationService;
     @MockitoBean private VerificationService verificationService;
+    // Google / GitHub: χωρίς κλειδιά, όπως σε ένα .env χωρίς GOOGLE_* / GITHUB_* (το mock δίνει κενή λίστα).
+    @MockitoBean private OAuthProviders oauthProviders;
+    @MockitoBean private OAuthLoginService oauthLoginService;
+    @MockitoBean private GitHubUserService gitHubUserService;
+    @MockitoBean private OAuthRedirects oauthRedirects;
     @MockitoBean private IJobPostingService jobPostingService;
     @MockitoBean private IApplicationService applicationService;
     @MockitoBean private ICodeListService codeListService;
@@ -88,6 +97,13 @@ class SecurityRulesTest {
     void theCodeListsAreOpenForTheRegistrationForm() throws Exception {
         mockMvc.perform(get("/api/code-lists/EMPLOYMENT_STATUS")).andExpect(status().isOk());
         mockMvc.perform(get("/api/code-lists/JOB_CATEGORY")).andExpect(status().isOk());
+    }
+
+    @Test
+    void theLoginWithGoogleOrGitHubIsOpenBeforeAnyLogin() throws Exception {
+        mockMvc.perform(get("/api/auth/providers")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/oauth/ticket").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
