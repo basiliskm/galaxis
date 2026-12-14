@@ -184,6 +184,14 @@ describe('CodeLists', () => {
     fixture.detectChanges();
 
     const subItems = () => [...element.querySelectorAll<HTMLButtonElement>('.sub-item')];
+    const technologies = [...element.querySelectorAll<HTMLButtonElement>('.list-group-item:not(.sub-item)')]
+      .find((b) => b.textContent?.includes('Technologies'))!;
+    // Το υπομενού είναι κλειστό, ώσπου να πατηθεί η λίστα.
+    expect(subItems()).toHaveLength(0);
+    expect(technologies.getAttribute('aria-expanded')).toBe('false');
+    technologies.click();
+    fixture.detectChanges();
+    expect(technologies.getAttribute('aria-expanded')).toBe('true');
     expect(subItems().map((b) => b.textContent?.trim())).toEqual(['Languages', 'Tools']);
 
     subItems()[0].click();
