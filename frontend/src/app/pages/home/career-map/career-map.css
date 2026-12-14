@@ -165,8 +165,31 @@
   }
 }
 
-.point--flip {
+/* Η ετικέτα πάει στην πλευρά που διάλεξε το placeLabels· το κέντρο του αστεριού μένει πάντα πάνω στην πόλη. */
+.point--left {
   flex-direction: row-reverse;
   padding: 0.5rem 0.5rem 0.5rem 0.6rem;
   transform: translate(calc(-100% + 0.95rem), -50%);
+}
+
+.point--top,
+.point--bottom {
+  gap: 0.3rem;
+  padding: 0.4rem 0.5rem;
+}
+
+/* Το αστέρι μένει στη θέση του· μόνο η ετικέτα μετακινείται για να μην κοπεί στην άκρη. */
+.point--top .label,
+.point--bottom .label {
+  transform: translateX(var(--shift, 0));
+}
+
+.point--top {
+  flex-direction: column-reverse;
+  transform: translate(-50%, calc(-100% + 0.85rem));
+}
+
+.point--bottom {
+  flex-direction: column;
+  transform: translate(-50%, -0.85rem);
 }

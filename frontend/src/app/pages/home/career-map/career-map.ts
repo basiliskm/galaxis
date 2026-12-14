@@ -1,17 +1,104 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 
 import { TranslatePipe } from '../../../core/i18n/i18n.pipes';
 import { GREECE_OUTLINE } from '../../../shared/greece-map';
 import { Place, REMOTE } from '../places';
 
+export type Side = 'right' | 'left' | 'top' | 'bottom';
+
 interface Point extends Place {
   x: number;
   y: number;
-  flip: boolean;
+  side: Side;
+  shift: number;
 }
 
-const LABEL_WIDTH = 75;
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+// Όλα σε pixels της οθόνης: οι ετικέτες έχουν σταθερό μέγεθος γραμμάτων, ενώ ο χάρτης μικραίνει
+// με το πλάτος, οπότε μια ετικέτα «πιάνει» περισσότερο χάρτη σε στενή οθόνη.
+const CHAR = 8.4; // μέσο πλάτος γράμματος στα 0.95rem
 const LABEL_HEIGHT = 16;
+const STAR = 10; // ακτίνα του αστεριού μαζί με τη λάμψη του
+const GAP = 16; // από το κέντρο του αστεριού ως την αρχή της ετικέτας
+const EDGE = 6;
+const MAP_TITLE: Box = { left: 0, top: 0, right: 200, bottom: 34 };
+const SIDES: Side[] = ['right', 'left', 'top', 'bottom'];
+
+function labelBox(x: number, y: number, width: number, side: Side): Box {
+  switch (side) {
+    case 'right':
+      return { left: x + GAP, right: x + GAP + width, top: y - LABEL_HEIGHT / 2, bottom: y + LABEL_HEIGHT / 2 };
+    case 'left':
+      return { left: x - GAP - width, right: x - GAP, top: y - LABEL_HEIGHT / 2, bottom: y + LABEL_HEIGHT / 2 };
+    case 'top':
+      return { left: x - width / 2, right: x + width / 2, top: y - STAR - 4 - LABEL_HEIGHT, bottom: y - STAR - 4 };
+    case 'bottom':
+      return { left: x - width / 2, right: x + width / 2, top: y + STAR + 4, bottom: y + STAR + 4 + LABEL_HEIGHT };
+  }
+}
+
+function overlap(a: Box, b: Box): number {
+  const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return width > 0 && height > 0 ? width * height : 0;
+}
+
+/**
+ * Πού μπαίνει η ετικέτα κάθε πόλης: δεξιά αν χωρά, αλλιώς αριστερά, από πάνω ή από κάτω,
+ * ώστε να μην πέφτει πάνω σε άλλο αστέρι ή άλλη ετικέτα και να μην κόβεται στην άκρη.
+ * Από πάνω ή από κάτω η ετικέτα κεντράρεται στο αστέρι, και μετακινείται οριζόντια (`shift`, σε pixels)
+ * όσο χρειάζεται για να μην κοπεί στην άκρη, π.χ. η Τηλεργασία στο αριστερό άκρο.
+ * Αν δεν χωρά πουθενά, εκεί που σκεπάζει τα λιγότερα.
+ * `mapWidth` είναι το πλάτος του χάρτη στην οθόνη, σε pixels.
+ */
+export function placeLabels<T extends { x: number; y: number; label: string }>(
+  places: T[],
+  mapWidth: number,
+): (T & { side: Side; shift: number })[] {
+  const scale = mapWidth / 400;
+  const mapHeight = 340 * scale;
+  const stars: Box[] = places.map((place) => ({
+    left: place.x * scale - STAR,
+    right: place.x * scale + STAR,
+    top: place.y * scale - STAR,
+    bottom: place.y * scale + STAR,
+  }));
+  const taken: Box[] = [MAP_TITLE];
+  return places.map((place, index) => {
+    const x = place.x * scale;
+    const y = place.y * scale;
+    const width = place.label.length * CHAR;
+    let best: [number, Side, Box, number] = [Infinity, 'right', labelBox(x, y, width, 'right'), 0];
+    for (const side of SIDES) {
+      const box = labelBox(x, y, width, side);
+      let shift = 0;
+      if (side === 'top' || side === 'bottom') {
+        shift = Math.max(0, EDGE - box.left) - Math.max(0, box.right - (mapWidth - EDGE));
+        box.left += shift;
+        box.right += shift;
+      }
+      const outside = box.left < EDGE || box.top < EDGE || box.right > mapWidth - EDGE || box.bottom > mapHeight - EDGE;
+      const covered =
+        (outside ? 1e6 : 0) +
+        stars.reduce((sum, star, other) => sum + (other === index ? 0 : overlap(box, star)), 0) +
+        taken.reduce((sum, other) => sum + overlap(box, other), 0);
+      if (covered < best[0]) {
+        best = [covered, side, box, Math.round(shift)];
+      }
+      if (covered === 0) {
+        break;
+      }
+    }
+    taken.push(best[2]);
+    return { ...place, side: best[1], shift: best[3] };
+  });
+}
 
 interface Star {
   x: number;
@@ -65,6 +152,27 @@ function constellation(points: Point[]): [Point, Point][] {
   styleUrl: './career-map.css',
 })
 export class CareerMap {
+  // Το πλάτος που είχε ο χάρτης στο mockup· διορθώνεται μόλις μετρηθεί ο πραγματικός.
+  private readonly width = signal(510);
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observer = new ResizeObserver(() => {
+        const width = host.getBoundingClientRect().width;
+        if (width > 0) {
+          this.width.set(Math.round(width));
+        }
+      });
+      observer.observe(host);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
+
   readonly places = input<Place[]>([]);
   readonly selected = input('');
   readonly picked = output<string>();
@@ -76,18 +184,7 @@ export class CareerMap {
     const placed = this.places().filter(
       (place): place is Place & { x: number; y: number } => typeof place.x === 'number' && typeof place.y === 'number',
     );
-    return placed.map((place) => ({
-      ...place,
-      flip:
-        place.x > 400 - LABEL_WIDTH ||
-        placed.some(
-          (other) =>
-            other !== place &&
-            other.x > place.x &&
-            other.x - place.x < LABEL_WIDTH &&
-            Math.abs(other.y - place.y) < LABEL_HEIGHT,
-        ),
-    }));
+    return placeLabels(placed, this.width());
   });
   protected readonly lines = computed(() => constellation(this.points().filter((point) => point.id !== REMOTE)));
 }
