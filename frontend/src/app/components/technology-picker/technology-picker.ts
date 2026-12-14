@@ -34,6 +34,7 @@ export class TechnologyPicker {
   readonly legendId = input('technologies');
   readonly label = input<MessageKey>('technology.label');
   readonly disabled = input(false);
+  readonly hideLabel = input(false);
   readonly picks = model<TechnologyPick[]>([]);
   readonly touched = output<void>();
 

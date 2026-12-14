@@ -1,6 +1,7 @@
 .map {
   position: relative;
-  margin: 0;
+  width: 90%;
+  margin: 0 0 0 auto;
   aspect-ratio: 400 / 340;
   overflow: hidden;
   border-radius: 1.75rem;

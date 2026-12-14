@@ -23,6 +23,7 @@ export class CategoryChoice {
   readonly legendId = input('category-choice');
   readonly label = input<MessageKey>('register.jobCategories');
   readonly showIcons = input(true);
+  readonly hideLabel = input(false);
   readonly selected = model<number[]>([]);
   readonly touched = output<void>();
 

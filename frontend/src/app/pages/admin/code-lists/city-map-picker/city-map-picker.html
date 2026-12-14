@@ -1,4 +1,4 @@
-<div class="picker gx-sky">
+<div class="picker">
   <svg
     [attr.viewBox]="'0 0 ' + width + ' ' + height"
     tabindex="0"
@@ -8,15 +8,19 @@
     (keydown)="nudge($event)"
   >
     <path class="greece" [attr.d]="greece" />
-    @for (mark of marks(); track $index) {
-      <circle class="mark" [attr.cx]="mark.x" [attr.cy]="mark.y" r="4" />
-      <text class="mark-label" [attr.x]="mark.x + 8" [attr.y]="mark.y + 4">{{ mark.label }}</text>
+    @for (mark of placedMarks(); track $index) {
+      <circle class="mark" [attr.cx]="mark.x" [attr.cy]="mark.y" r="5" />
+      <text class="mark-label"
+            [attr.x]="mark.x + (mark.side === 'right' ? 12 : mark.side === 'left' ? -12 : mark.shift)"
+            [attr.y]="mark.y + (mark.side === 'top' ? -10 : mark.side === 'bottom' ? 18 : 4)"
+            [attr.text-anchor]="mark.side === 'left' ? 'end' : mark.side === 'top' || mark.side === 'bottom' ? 'middle' : 'start'">
+        {{ mark.label }}
+      </text>
     }
     @if (position(); as here) {
-      <circle class="here-glow" [attr.cx]="here.x" [attr.cy]="here.y" r="11" />
-      <circle class="here" [attr.cx]="here.x" [attr.cy]="here.y" r="6" />
+      <circle class="here" [attr.cx]="here.x" [attr.cy]="here.y" r="5" />
       @if (label()) {
-        <text class="here-label" [attr.x]="here.x + 12" [attr.y]="here.y + 5">{{ label() }}</text>
+        <text class="here-label" [attr.x]="here.x + 12" [attr.y]="here.y + 4">{{ label() }}</text>
       }
     }
   </svg>

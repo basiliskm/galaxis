@@ -33,6 +33,7 @@ type Part = 'profile' | 'email' | 'password' | 'avatar' | 'cv';
   imports: [ReactiveFormsModule, TranslatePipe, CategoryChoice, TechnologyPicker, DateInput, ImageUpload, CvUpload, NewPasswordFields],
   providers: [EmailVerification],
   templateUrl: './account.html',
+  styleUrl: './account.css',
 })
 export class AccountPage {
   protected readonly auth = inject(AuthService);

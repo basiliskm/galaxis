@@ -1,0 +1,85 @@
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: 1.5rem;
+  row-gap: 1.5rem;
+  align-items: stretch;
+}
+
+.account-layout > .col-lg-7,
+.account-layout > .col-lg-5,
+.account-layout form {
+  display: contents !important;
+}
+
+.candidate-layout .account-cv,
+.candidate-layout .account-details,
+.candidate-layout .account-specialties,
+.candidate-layout .account-technologies,
+.candidate-layout .account-save {
+  grid-column: 1;
+}
+
+.candidate-layout .account-email,
+.candidate-layout .account-password {
+  grid-column: 2;
+}
+
+.candidate-layout .account-cv,
+.candidate-layout .account-email {
+  grid-row: 1;
+}
+
+.candidate-layout .account-details,
+.candidate-layout .account-password {
+  grid-row: 2;
+}
+
+.candidate-layout .account-specialties {
+  grid-row: 3;
+}
+
+.candidate-layout .account-technologies {
+  grid-row: 4;
+}
+
+.candidate-layout .account-save {
+  grid-row: 5;
+}
+
+.account-layout:not(.candidate-layout) .account-details,
+.account-layout:not(.candidate-layout) .account-save {
+  grid-column: 1;
+}
+
+.account-layout:not(.candidate-layout) .account-email,
+.account-layout:not(.candidate-layout) .account-password {
+  grid-column: 2;
+}
+
+.account-layout:not(.candidate-layout) .account-details,
+.account-layout:not(.candidate-layout) .account-email {
+  grid-row: 1;
+}
+
+.account-layout:not(.candidate-layout) .account-password,
+.account-layout:not(.candidate-layout) .account-save {
+  grid-row: 2;
+}
+
+@media (max-width: 991.98px) {
+  .account-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-layout .account-cv,
+  .account-layout .account-details,
+  .account-layout .account-specialties,
+  .account-layout .account-technologies,
+  .account-layout .account-email,
+  .account-layout .account-password,
+  .account-layout .account-save {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

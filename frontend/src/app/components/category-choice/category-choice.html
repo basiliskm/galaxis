@@ -1,6 +1,6 @@
 <fieldset class="choice" [attr.aria-describedby]="legendId() + '-count'">
   <div class="choice-head">
-    <legend class="form-label mb-0" [id]="legendId()">{{ label() | t }}</legend>
+        <legend class="form-label mb-0" [class.visually-hidden]="hideLabel()" [id]="legendId()">{{ label() | t }}</legend>
     <span class="choice-count" [class.full]="full()" [id]="legendId() + '-count'">
       {{ 'register.categoriesCount' | t: { count: selected().length, max: max() } }}
     </span>

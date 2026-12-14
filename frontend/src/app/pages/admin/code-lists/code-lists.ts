@@ -57,6 +57,7 @@ export class CodeLists {
   readonly groupMissing = signal(false);
   // Οι ομάδες κάθε λίστας που έχει ομάδες (π.χ. TECHNOLOGY → TECH_GROUP), για το υπομενού.
   readonly subGroups = signal<Record<string, CodeListValueAdmin[]>>({});
+  readonly expandedSubGroups = signal<string | null>(null);
   readonly selectedGroupId = signal<number | null>(null);
   readonly shownValues = computed(() => {
     const groupId = this.selectedGroupId();
@@ -128,6 +129,12 @@ export class CodeLists {
   }
 
   select(code: string, groupId: number | null = null): void {
+    if (code !== this.selectedCode()) {
+      this.expandedSubGroups.set(null);
+    }
+    if (groupId !== null) {
+      this.expandedSubGroups.set(code);
+    }
     this.selectedGroupId.set(groupId);
     if (code === this.selectedCode() && this.values().length) {
       this.cancelEdit();
@@ -143,6 +150,18 @@ export class CodeLists {
     this.notice.set(null);
     this.error.set(null);
     this.loadValues();
+  }
+
+  toggleList(list: CodeList): void {
+    if (list.groupList) {
+      this.expandedSubGroups.update((code) => {
+        if (code !== list.code) return list.code;
+        if (this.selectedCode() === list.code && this.selectedGroupId() !== null) return code;
+        return null;
+      });
+      return;
+    }
+    this.select(list.code);
   }
 
   // νέα τιμή, αλλαγή

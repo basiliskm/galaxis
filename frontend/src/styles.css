@@ -124,7 +124,7 @@
 }
 
 body {
-  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
   background: linear-gradient(to top, var(--gx-glow), transparent 40vh) fixed, var(--gx-page-bg);
 }
 

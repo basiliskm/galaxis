@@ -1,6 +1,7 @@
 .picker {
   border-radius: 0.75rem;
   overflow: hidden;
+  background: radial-gradient(130% 150% at 80% 0%, #2a3594 0%, #161c52 48%, #0b0e26 100%);
 }
 
 svg {
@@ -16,24 +17,21 @@ svg:focus-visible {
 }
 
 .greece {
-  fill: rgb(159 176 255 / 12%);
-  stroke: rgb(195 206 255 / 45%);
+  fill: rgb(159 176 255 / 9%);
+  stroke: rgb(195 206 255 / 32%);
   stroke-width: 0.9;
   stroke-linejoin: round;
 }
 
 .mark {
-  fill: #c3ceff;
-  opacity: 0.75;
+  fill: #fff;
 }
 
 .mark-label {
-  fill: #c3ceff;
-  font-size: 12px;
-}
-
-.here-glow {
-  fill: rgb(252 211 77 / 30%);
+  fill: #e6eaff;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .here {
@@ -44,4 +42,5 @@ svg:focus-visible {
   fill: #fff;
   font-size: 13px;
   font-weight: 600;
+  font-family: 'IBM Plex Sans', sans-serif;
 }

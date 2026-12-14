@@ -1,7 +1,8 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 
 import { TranslatePipe } from '../../../../core/i18n/i18n.pipes';
 import { GREECE_OUTLINE } from '../../../../shared/greece-map';
+import { placeLabels } from '../../../home/career-map/career-map';
 
 export interface MapMark {
   x: number;
@@ -29,6 +30,7 @@ export class CityMapPicker {
   readonly position = input<MapPosition | null>(null);
   readonly label = input('');
   readonly placed = output<MapPosition>();
+  protected readonly placedMarks = computed(() => placeLabels(this.marks(), WIDTH));
 
   protected readonly width = WIDTH;
   protected readonly height = HEIGHT;

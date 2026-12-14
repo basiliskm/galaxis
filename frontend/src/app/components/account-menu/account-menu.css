@@ -49,6 +49,10 @@
   color: var(--bs-secondary-color);
 }
 
+.user-name {
+  white-space: nowrap;
+}
+
 .caret {
   width: 0.7rem;
   height: 0.7rem;
@@ -72,7 +76,7 @@
   top: calc(100% + 0.35rem);
   right: 0;
   left: auto;
-  min-width: 12rem;
+  min-width: 19.2rem;
   z-index: 1050;
 }
 

@@ -26,7 +26,7 @@
       <ul id="account-list" class="dropdown-menu show account-list" role="menu" [attr.aria-label]="'nav.account' | t">
         <!-- Το όνομα και ο ρόλος, που δεν χωρούν πια στη μπάρα. -->
         <li role="none" class="who px-3 pt-1 pb-2 lh-sm">
-          <span class="d-block fw-semibold">{{ user.firstname }} {{ user.lastname }}</span>
+          <span class="d-block fw-semibold user-name">{{ user.firstname }} {{ user.lastname }}</span>
           <span class="d-block role small">
             {{ roleKey() | t }}@if (user.type && user.admin) { · {{ 'role.ADMIN' | t }} }
           </span>

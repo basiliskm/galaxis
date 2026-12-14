@@ -19,6 +19,15 @@
   color: #fff;
 }
 
+.subgroup-chevron {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.subgroup-chevron.expanded {
+  transform: rotate(180deg);
+}
+
 .locked-toggle {
   display: flex;
   align-items: center;
@@ -220,7 +229,7 @@
 
 .map-picker {
   display: block;
-  max-width: 26rem;
+  max-width: 34rem;
 }
 
 .act {

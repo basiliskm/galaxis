@@ -1,6 +1,6 @@
 <section class="hero">
   <div class="row align-items-center g-4 g-xl-5">
-    <div class="col-lg-7">
+    <div class="col-lg-6">
       <h1 class="title">{{ 'home.title' | t }}<span class="gx-dot" aria-hidden="true"></span></h1>
       <p class="sub">{{ 'home.destination' | t }}</p>
 
@@ -87,7 +87,7 @@
       }
     </div>
 
-    <div class="col-lg-5 d-none d-lg-block">
+    <div class="col-lg-6 d-none d-lg-block">
       <app-career-map [places]="places()" [selected]="where()" (picked)="pick($event)" />
     </div>
   </div>
