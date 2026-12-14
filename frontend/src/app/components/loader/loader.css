@@ -1,0 +1,180 @@
+:host {
+  display: block;
+}
+
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 0;
+}
+
+/* ραντάρ */
+
+.radar-wrap {
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: var(--gx-navbar-bg);
+  box-shadow: 0 0 0 4px var(--gx-primary-soft);
+}
+
+.radar {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ring,
+.axis {
+  fill: none;
+  stroke: rgb(255 255 255 / 14%);
+  stroke-width: 1;
+}
+
+.beam {
+  transform-origin: 60px 60px;
+  animation: gx-radar-sweep 2s linear infinite;
+}
+
+.beam path {
+  fill: rgb(96 165 250 / 35%);
+}
+
+.blip circle {
+  fill: #fcd34d;
+}
+
+.blip .ping {
+  fill: none;
+  stroke: #fcd34d;
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gx-radar-ping 2s ease-out infinite;
+}
+
+.blip {
+  opacity: 0;
+  animation: gx-radar-blip 2s linear infinite;
+}
+
+/* κάθε «θέση» ανάβει όταν περάσει από πάνω της η δέσμη */
+.blip-1,
+.blip-1 .ping {
+  animation-delay: 0.3s;
+}
+
+.blip-2,
+.blip-2 .ping {
+  animation-delay: 1.15s;
+}
+
+.blip-3,
+.blip-3 .ping {
+  animation-delay: 1.55s;
+}
+
+.center {
+  fill: #fcd34d;
+}
+
+.text {
+  color: var(--gx-muted);
+  font-size: 0.95rem;
+}
+
+@keyframes gx-radar-sweep {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes gx-radar-blip {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  55% {
+    opacity: 1;
+  }
+}
+
+@keyframes gx-radar-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  60%,
+  100% {
+    transform: scale(4.5);
+    opacity: 0;
+  }
+}
+
+/* σκελετός */
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.loader:has(.skeleton) {
+  padding: 0;
+}
+
+.skeleton-row {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--gx-line);
+  border-radius: 0.75rem;
+  background: var(--gx-surface);
+}
+
+.bone {
+  display: block;
+  height: 0.9rem;
+  border-radius: 0.4rem;
+  background: linear-gradient(90deg, var(--gx-line-soft) 0%, rgb(252 211 77 / 35%) 50%, var(--gx-line-soft) 100%);
+  background-size: 200% 100%;
+  animation: gx-stardust 1.6s linear infinite;
+}
+
+.bone.thin {
+  height: 0.65rem;
+}
+
+.bone.logo {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.6rem;
+}
+
+@keyframes gx-stardust {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam,
+  .blip,
+  .blip .ping,
+  .bone {
+    animation: none;
+  }
+
+  .blip {
+    opacity: 1;
+  }
+
+  .blip .ping {
+    opacity: 0;
+  }
+}

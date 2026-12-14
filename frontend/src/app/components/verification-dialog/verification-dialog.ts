@@ -9,6 +9,7 @@ import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { VerificationStarted } from '../../shared/interfaces/user';
+import { Busy } from '../../shared/busy';
 
 export interface VerificationDialogData {
   email: string;
@@ -22,7 +23,7 @@ const DEAD_CODE = new Set(['VERIFICATION_BLOCKED', 'VERIFICATION_EXPIRED']);
 
 @Component({
   selector: 'app-verification-dialog',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, Busy],
   templateUrl: './verification-dialog.html',
   styleUrl: './verification-dialog.css',
 })

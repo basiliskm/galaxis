@@ -80,7 +80,7 @@
                   </div>
                   <div class="d-flex gap-2 justify-content-end mt-3">
                     <button type="button" class="btn btn-outline-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
-                    <button type="submit" class="btn btn-gx" [disabled]="working()">{{ 'common.confirm' | t }}</button>
+                    <button type="submit" class="btn btn-gx" [disabled]="working()" [gxBusy]="working()">{{ 'common.confirm' | t }}</button>
                   </div>
                 </form>
               } @else {
@@ -194,5 +194,5 @@
     </div>
   </div>
 } @else {
-  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
+  <app-loader />
 }

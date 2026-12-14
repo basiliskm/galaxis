@@ -29,6 +29,8 @@ import { ApplicationService } from '../../shared/services/application.service';
 import { JobService } from '../../shared/services/job.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { todayInGreece } from '../../shared/today';
+import { Loader } from '../../components/loader/loader';
+import { Busy } from '../../shared/busy';
 
 type JobField =
   | 'title'
@@ -59,7 +61,7 @@ export function cityUnlessRemote(group: AbstractControl): ValidationErrors | nul
 
 @Component({
   selector: 'app-job-form',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, TechnologyPicker, DateInput],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, TechnologyPicker, DateInput, Loader, Busy],
   templateUrl: './job-form.html',
 })
 export class JobFormPage {

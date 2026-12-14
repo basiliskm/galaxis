@@ -10,10 +10,11 @@ import { LookupService } from '../../shared/services/lookup.service';
 import { CompanyOrbit } from './company-orbit/company-orbit';
 import { JobSearch } from './job-search/job-search';
 import { REMOTE } from './places';
+import { Loader } from '../../components/loader/loader';
 
 @Component({
   selector: 'app-home',
-  imports: [TranslatePipe, JobSearch, CompanyOrbit],
+  imports: [TranslatePipe, JobSearch, CompanyOrbit, Loader],
   templateUrl: './home.html',
 })
 export class Home implements OnInit {

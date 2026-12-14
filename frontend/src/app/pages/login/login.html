@@ -40,7 +40,7 @@
             }
           </div>
 
-          <button type="submit" class="btn btn-gx w-100" [disabled]="submitting()">{{ 'login.submit' | t }}</button>
+          <button type="submit" class="btn btn-gx w-100" [disabled]="submitting()" [gxBusy]="submitting()">{{ 'login.submit' | t }}</button>
         </form>
 
         <p class="text-body-secondary small mt-3 mb-0">

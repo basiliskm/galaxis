@@ -9,7 +9,7 @@
         <h1 class="h4 mb-4">{{ (editing() ? 'jobForm.editTitle' : 'jobForm.newTitle') | t }}</h1>
 
         @if (loading()) {
-          <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
+          <app-loader />
         } @else {
           @if (notYours()) {
             <div class="alert alert-warning py-2">{{ 'error.JobPostingNotAuthorized' | t }}</div>
@@ -186,7 +186,7 @@
               <a class="btn btn-outline-secondary" [routerLink]="editing() ? ['/jobs', uuid()] : ['/jobs']">
                 {{ 'common.cancel' | t }}
               </a>
-              <button type="submit" class="btn btn-gx" [disabled]="saving() || locked()">
+              <button type="submit" class="btn btn-gx" [disabled]="saving() || locked()" [gxBusy]="saving()">
                 {{ (editing() ? 'jobForm.save' : 'jobForm.create') | t }}
               </button>
             </div>

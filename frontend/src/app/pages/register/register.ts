@@ -25,6 +25,7 @@ import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
 import { VAT_PATTERN, validVat } from '../../shared/vat';
 import { USERNAME_PATTERN } from '../../shared/username';
+import { Busy } from '../../shared/busy';
 
 type DetailsField =
   | 'username'
@@ -69,7 +70,7 @@ const PASSWORD_FIELDS: Record<string, 'password' | 'confirmPassword'> = {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice, TechnologyPicker, DateInput, CvUpload],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, NewPasswordFields, CategoryChoice, TechnologyPicker, DateInput, CvUpload, Busy],
   providers: [EmailVerification],
   templateUrl: './register.html',
   styleUrl: './register.css',

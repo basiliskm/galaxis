@@ -2,6 +2,10 @@ export const en = {
   'app.tagline': 'Find Your Career Universe',
 
   'common.loading': 'Loading…',
+  'loader.searching': 'Searching for jobs…',
+  'rocket.sent': 'Your application is on its way!',
+  'rocket.home': 'Taking you back to the home page…',
+  'rocket.continue': 'Continue',
   'common.cancel': 'Cancel',
   'common.confirm': 'Confirm',
   'common.previous': 'Previous',

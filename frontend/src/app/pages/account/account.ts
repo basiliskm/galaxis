@@ -22,6 +22,7 @@ import { MAX_CANDIDATE_TECHNOLOGIES, TechnologyPick, candidateTechnologies, toPi
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
 import { saveFile } from '../../shared/cv';
+import { Busy } from '../../shared/busy';
 
 const MAX_CATEGORIES = 3;
 
@@ -30,7 +31,7 @@ type Part = 'profile' | 'email' | 'password' | 'avatar' | 'cv';
 
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, TranslatePipe, CategoryChoice, TechnologyPicker, DateInput, ImageUpload, CvUpload, NewPasswordFields],
+  imports: [ReactiveFormsModule, TranslatePipe, CategoryChoice, TechnologyPicker, DateInput, ImageUpload, CvUpload, NewPasswordFields, Busy],
   providers: [EmailVerification],
   templateUrl: './account.html',
   styleUrl: './account.css',

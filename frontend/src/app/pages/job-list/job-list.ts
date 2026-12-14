@@ -33,6 +33,7 @@ import { JobService } from '../../shared/services/job.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { SalaryService } from '../../shared/services/salary.service';
 import { todayInGreece } from '../../shared/today';
+import { Loader } from '../../components/loader/loader';
 
 // Η αναζήτηση όπως τη γράφει το URL: ό,τι φαίνεται στην οθόνη βγαίνει από εδώ, άρα ένας σύνδεσμος
 // (ή το «πίσω» του browser) ξαναφέρνει ακριβώς την ίδια λίστα.
@@ -111,7 +112,7 @@ export function daysLeft(deadline: string, today = todayInGreece()): number {
 
 @Component({
   selector: 'app-job-list',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, TechnologyBadges, NetSalary],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, TechnologyBadges, NetSalary, Loader],
   templateUrl: './job-list.html',
   styleUrl: './job-list.css',
 })

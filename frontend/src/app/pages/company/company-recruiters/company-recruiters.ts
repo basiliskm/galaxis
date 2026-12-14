@@ -11,12 +11,14 @@ import { CompanyRecruiter } from '../../../shared/interfaces/company';
 import { CompanyService } from '../../../shared/services/company.service';
 import { PASSWORD_PATTERN } from '../../../shared/password';
 import { USERNAME_PATTERN } from '../../../shared/username';
+import { Loader } from '../../../components/loader/loader';
+import { Busy } from '../../../shared/busy';
 
 // Οι recruiters μιας εταιρείας: τους βλέπουν τα μέλη της και ο admin· ο Head of HR και ο admin
 // φτιάχνουν νέους και δίνουν ή παίρνουν το Head of HR.
 @Component({
   selector: 'app-company-recruiters',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, Loader, Busy],
   templateUrl: './company-recruiters.html',
   styleUrl: './company-recruiters.css',
 })

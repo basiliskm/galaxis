@@ -20,6 +20,8 @@ import { USERNAME_PATTERN } from '../../shared/username';
 import { VAT_PATTERN, validVat } from '../../shared/vat';
 import { CodeLists } from './code-lists/code-lists';
 import { SalaryRates } from './salary-rates/salary-rates';
+import { Loader } from '../../components/loader/loader';
+import { Busy } from '../../shared/busy';
 
 export type AdminTab = 'users' | 'recruiter' | 'companies' | 'lists' | 'salary';
 
@@ -27,7 +29,7 @@ const ROLES: Role[] = ['CANDIDATE', 'RECRUITER', 'ADMIN'];
 
 @Component({
   selector: 'app-admin',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, CodeLists, SalaryRates],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, CodeLists, SalaryRates, Loader, Busy],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })

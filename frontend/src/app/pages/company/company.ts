@@ -14,10 +14,11 @@ import { TechnologySkill } from '../../shared/interfaces/technology';
 import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
 import { CompanyPlanet, hostOf } from '../home/company-planet/company-planet';
 import { CompanyRecruiters } from './company-recruiters/company-recruiters';
+import { Loader } from '../../components/loader/loader';
 
 @Component({
   selector: 'app-company-page',
-  imports: [RouterLink, TranslatePipe, LocalNamePipe, CompanyPlanet, TechnologyBadges, CompanyRecruiters],
+  imports: [RouterLink, TranslatePipe, LocalNamePipe, CompanyPlanet, TechnologyBadges, CompanyRecruiters, Loader],
   templateUrl: './company.html',
   styleUrl: './company.css',
 })

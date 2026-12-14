@@ -118,7 +118,7 @@
           @if (done() === 'profile') {
             <span class="gx-text-success small" role="status">{{ 'account.saved' | t }}</span>
           }
-          <button type="submit" class="btn btn-gx" [disabled]="busy() === 'profile'">{{ 'account.save' | t }}</button>
+          <button type="submit" class="btn btn-gx" [disabled]="busy() === 'profile'" [gxBusy]="busy() === 'profile'">{{ 'account.save' | t }}</button>
         </div>
       </form>
     </div>
@@ -140,7 +140,7 @@
                 <span class="gx-text-success small" role="status">{{ 'account.emailChanged' | t }}</span>
               }
               <button type="submit" class="btn btn-outline-gx"
-                      [disabled]="busy() === 'email' || sameEmail()">
+                      [disabled]="busy() === 'email' || sameEmail()" [gxBusy]="busy() === 'email'">
                 {{ 'account.changeEmail' | t }}
               </button>
             </div>
@@ -168,7 +168,7 @@
               @if (done() === 'password') {
                 <span class="gx-text-success small" role="status">{{ 'account.passwordChanged' | t }}</span>
               }
-              <button type="submit" class="btn btn-outline-gx" [disabled]="busy() === 'password'">
+              <button type="submit" class="btn btn-outline-gx" [disabled]="busy() === 'password'" [gxBusy]="busy() === 'password'">
                 {{ 'account.changePassword' | t }}
               </button>
             </div>

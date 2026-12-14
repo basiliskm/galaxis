@@ -7,10 +7,11 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { ApplicationSummary } from '../../shared/interfaces/application';
 import { Page } from '../../shared/interfaces/page';
 import { ApplicationService } from '../../shared/services/application.service';
+import { Loader } from '../../components/loader/loader';
 
 @Component({
   selector: 'app-my-applications',
-  imports: [RouterLink, TranslatePipe, LocalDatePipe],
+  imports: [RouterLink, TranslatePipe, LocalDatePipe, Loader],
   templateUrl: './my-applications.html',
 })
 export class MyApplications implements OnInit {

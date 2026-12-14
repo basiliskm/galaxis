@@ -14,6 +14,8 @@ import { ApplicationService } from '../../shared/services/application.service';
 import { CodeListValue } from '../../shared/interfaces/code-list';
 import { matchingIds } from '../../shared/interfaces/technology';
 import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
+import { Loader } from '../../components/loader/loader';
+import { Busy } from '../../shared/busy';
 
 const DESTRUCTIVE: ApplicationAction[] = ['REJECT', 'WITHDRAW', 'DECLINE_OFFER'];
 
@@ -36,7 +38,7 @@ export function systemNote(history: StatusChange[], index: number): SystemNote |
 
 @Component({
   selector: 'app-application-detail',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalDatePipe, TechnologyBadges],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalDatePipe, TechnologyBadges, Loader, Busy],
   templateUrl: './application-detail.html',
   styleUrl: './application-detail.css',
 })

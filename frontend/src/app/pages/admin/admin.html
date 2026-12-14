@@ -165,7 +165,7 @@
             <p class="text-body-secondary mb-0">{{ 'admin.noUsers' | t }}</p>
           }
         } @else {
-          <p class="text-body-secondary mb-0">{{ 'common.loading' | t }}</p>
+          <app-loader kind="skeleton" [rows]="4" />
         }
       </div>
     </div>
@@ -228,7 +228,7 @@
             </div>
           </div>
           <div class="d-flex justify-content-end mt-3">
-            <button type="submit" class="btn btn-gx" [disabled]="working()">{{ 'admin.createRecruiter' | t }}</button>
+            <button type="submit" class="btn btn-gx" [disabled]="working()" [gxBusy]="working()">{{ 'admin.createRecruiter' | t }}</button>
           </div>
         </form>
       </div>
@@ -280,7 +280,7 @@
               </div>
             </div>
             <div class="d-flex justify-content-end mt-2">
-              <button type="submit" class="btn btn-sm btn-gx" [disabled]="working()">{{ 'admin.addCompany' | t }}</button>
+              <button type="submit" class="btn btn-sm btn-gx" [disabled]="working()" [gxBusy]="working()">{{ 'admin.addCompany' | t }}</button>
             </div>
           </form>
           <ul class="list-group list-group-flush">

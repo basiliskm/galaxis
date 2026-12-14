@@ -17,6 +17,8 @@ import { CompanyProfile } from '../../shared/interfaces/company';
 import { CompanyService } from '../../shared/services/company.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { VAT_PATTERN, validVat } from '../../shared/vat';
+import { Loader } from '../../components/loader/loader';
+import { Busy } from '../../shared/busy';
 
 const MAX_SECTORS = 5;
 const PHONE_PATTERN = /^[0-9+ ()-]*$/;
@@ -25,7 +27,7 @@ type Field = 'name' | 'vatNumber' | 'website' | 'email' | 'phone' | 'cityId' | '
 
 @Component({
   selector: 'app-company-form',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CategoryChoice, TechnologyPicker, ImageUpload],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, CategoryChoice, TechnologyPicker, ImageUpload, Loader, Busy],
   templateUrl: './company-form.html',
 })
 export class CompanyFormPage {

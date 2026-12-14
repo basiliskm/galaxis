@@ -176,7 +176,7 @@
             {{ 'common.cancel' | t }}
           </button>
         }
-        <button type="submit" class="btn btn-primary" [disabled]="working() || (!creating() && form.pristine)">
+        <button type="submit" class="btn btn-primary" [disabled]="working() || (!creating() && form.pristine)" [gxBusy]="working()">
           {{ 'salaryAdmin.save' | t }}
         </button>
       </div>

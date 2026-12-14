@@ -25,7 +25,7 @@
 
       <div class="d-flex gap-2 justify-content-end mt-4">
         <button type="button" class="btn btn-outline-secondary" (click)="cancel()">{{ 'verify.cancel' | t }}</button>
-        <button type="submit" class="btn btn-gx" [disabled]="submitting()">{{ 'verify.confirm' | t }}</button>
+        <button type="submit" class="btn btn-gx" [disabled]="submitting()" [gxBusy]="submitting()">{{ 'verify.confirm' | t }}</button>
       </div>
     </form>
 

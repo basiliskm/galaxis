@@ -25,12 +25,15 @@ import { SalaryNet } from '../../shared/interfaces/salary';
 import { NetSalary } from '../../components/net-salary/net-salary';
 import { todayInGreece } from '../../shared/today';
 import { cvProblem, fileSize } from '../../shared/cv';
+import { Loader } from '../../components/loader/loader';
+import { RocketLaunch } from '../../components/rocket-launch/rocket-launch';
+import { Busy } from '../../shared/busy';
 
 export const MAX_COVER_LETTER = 5000;
 
 @Component({
   selector: 'app-job-detail',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe, TechnologyBadges, NetSalary],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LocalNamePipe, LocalDatePipe, TechnologyBadges, NetSalary, Loader, Busy, RocketLaunch],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.css',
 })
@@ -62,6 +65,8 @@ export class JobDetail {
   readonly usesAccountCv = computed(() => this.accountCv() !== null && !this.otherCv());
   readonly coverLetter = new FormControl('', { nonNullable: true, validators: Validators.maxLength(MAX_COVER_LETTER) });
   readonly sending = signal(false);
+  // Η αίτηση στάλθηκε: παίζει ο πύραυλος και μετά πάμε στην αρχική.
+  readonly launched = signal(false);
   private readonly applyError = signal<unknown>(null);
   readonly applyErrorMessage = computed(() =>
     this.applyError() ? apiErrorMessage(this.applyError(), this.i18n) : null,
@@ -169,12 +174,16 @@ export class JobDetail {
     this.sending.set(true);
     this.applyError.set(null);
     this.applicationService.apply(job.uuid, this.usesAccountCv() ? null : this.cv(), this.coverLetter.value).subscribe({
-      next: (application) => void this.router.navigate(['/applications', application.uuid]),
+      next: () => this.launched.set(true),
       error: (error: unknown) => {
         this.applyError.set(error);
         this.sending.set(false);
       },
     });
+  }
+
+  landed(): void {
+    void this.router.navigate(['/']);
   }
 
   showStage(stage: ApplicationStatus | null): void {

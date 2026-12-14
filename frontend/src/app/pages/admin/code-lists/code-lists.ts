@@ -17,10 +17,11 @@ import {
 } from '../../../shared/interfaces/code-list';
 import { AdminService } from '../../../shared/services/admin.service';
 import { CityMapPicker, MapMark } from './city-map-picker/city-map-picker';
+import { Busy } from '../../../shared/busy';
 
 @Component({
   selector: 'app-code-lists',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, TranslatePipe, LocalNamePipe, CityMapPicker],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, TranslatePipe, LocalNamePipe, CityMapPicker, Busy],
   host: { '(document:click)': 'closeIconsOutside($event)' },
   templateUrl: './code-lists.html',
   styleUrl: './code-lists.css',

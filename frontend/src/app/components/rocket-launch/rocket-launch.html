@@ -1,0 +1,32 @@
+<div class="launch gx-sky" (click)="finish()">
+  <div class="stage" aria-hidden="true">
+    <div class="rocket">
+      <svg viewBox="-34 -48 68 136" focusable="false">
+        <g class="flame">
+          <path d="M-9 52Q0 86 9 52Z" fill="#fcd34d" />
+          <path d="M-5 52Q0 72 5 52Z" fill="#fb923c" />
+        </g>
+        <path d="M-14 30L-30 56L-14 49Z" fill="#7c3aed" />
+        <path d="M14 30L30 56L14 49Z" fill="#7c3aed" />
+        <path d="M0 -44C19 -25 19 22 15 52H-15C-19 22 -19 -25 0 -44Z" fill="#f1f3f5" />
+        <path d="M0 -44C8 -36 12 -27 13 -18H-13C-12 -27 -8 -36 0 -44Z" fill="#2c3cb4" />
+        <circle cx="0" cy="5" r="9" fill="#161c52" stroke="#adb5bd" stroke-width="3" />
+        <rect x="-6" y="40" width="12" height="8" rx="2" fill="#7c3aed" />
+      </svg>
+    </div>
+    <div class="smoke">
+      @for (puff of puffs; track $index) {
+        <span class="puff" [style.left.px]="puff.x" [style.width.rem]="puff.size" [style.height.rem]="puff.size"
+              [style.animation-delay.s]="puff.delay"></span>
+      }
+    </div>
+    <div class="ground"></div>
+  </div>
+  <div class="message" role="status">
+    <p class="title">{{ 'rocket.sent' | t }}</p>
+    <p class="sub">{{ 'rocket.home' | t }}</p>
+    <button type="button" class="btn btn-sm btn-outline-light skip" (click)="finish(); $event.stopPropagation()">
+      {{ 'rocket.continue' | t }}
+    </button>
+  </div>
+</div>

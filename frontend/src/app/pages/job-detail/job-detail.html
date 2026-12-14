@@ -3,7 +3,7 @@
 </a>
 
 @if (loading()) {
-  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
+  <app-loader />
 } @else if (errorMessage(); as message) {
   <div class="alert alert-warning">{{ message }}</div>
 } @else if (job(); as job) {
@@ -130,7 +130,7 @@
                   <div class="invalid-feedback d-block">{{ 'validation.maxLength' | t: { max: maxCoverLetter } }}</div>
                 }
               </div>
-              <button type="button" class="btn btn-gx w-100" [disabled]="sending()" (click)="apply()">
+              <button type="button" class="btn btn-gx w-100" [disabled]="sending()" [gxBusy]="sending()" (click)="apply()">
                 {{ (sending() ? 'apply.sending' : 'apply.submit') | t }}
               </button>
             } @else {
@@ -292,4 +292,8 @@
       </section>
     }
   </div>
+}
+
+@if (launched()) {
+  <app-rocket-launch (done)="landed()" />
 }

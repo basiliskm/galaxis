@@ -15,12 +15,13 @@ import {
   SalaryYearSummary,
 } from '../../../shared/interfaces/salary';
 import { SalaryService } from '../../../shared/services/salary.service';
+import { Busy } from '../../../shared/busy';
 
 const PERCENT = [Validators.required, Validators.min(0), Validators.max(100)];
 
 @Component({
   selector: 'app-salary-rates',
-  imports: [ReactiveFormsModule, TranslatePipe, DateInput],
+  imports: [ReactiveFormsModule, TranslatePipe, DateInput, Busy],
   templateUrl: './salary-rates.html',
   styleUrl: './salary-rates.css',
 })

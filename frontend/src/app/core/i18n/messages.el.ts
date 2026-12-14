@@ -4,6 +4,10 @@ export const el: Record<MessageKey, string> = {
   'app.tagline': 'Βρες τη θέση σου στο σύμπαν',
 
   'common.loading': 'Φόρτωση…',
+  'loader.searching': 'Ψάχνουμε θέσεις…',
+  'rocket.sent': 'Η αίτησή σου εκτοξεύτηκε!',
+  'rocket.home': 'Σε πάμε πίσω στην αρχική…',
+  'rocket.continue': 'Συνέχεια',
   'common.cancel': 'Ακύρωση',
   'common.confirm': 'Επιβεβαίωση',
   'common.previous': 'Προηγούμενη',
