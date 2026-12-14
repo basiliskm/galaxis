@@ -79,8 +79,9 @@
 ```
 JobPosting (root)
 ├── title, description, company, category, createdBy
-├── location (πόλη), workMode: ON_SITE | HYBRID | REMOTE
+├── city (λίστα CITY· κενή μόνο σε REMOTE), workMode: ON_SITE | HYBRID | REMOTE
 ├── employmentType: FULL_TIME | PART_TIME | INTERNSHIP
+├── experienceLevel: JUNIOR | MID | SENIOR | LEAD
 ├── salaryMin, salaryMax          (προαιρετικά)
 ├── openings                      πόσα άτομα θα προσληφθούν (το maxStudents)
 ├── applicationDeadline           (προαιρετική)

@@ -10,6 +10,7 @@ import gr.aueb.cf.galaxis.dto.InterviewInsertDTO;
 import gr.aueb.cf.galaxis.dto.JobStatsDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.Application;
+import gr.aueb.cf.galaxis.model.ExperienceLevel;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
 import gr.aueb.cf.galaxis.model.ApplicationStatusChange;
 import gr.aueb.cf.galaxis.model.CodeListValue;
@@ -61,6 +62,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ApplicationServiceTest {
+    private static final CodeListValue ATHENS = new CodeListValue(CodeLists.CITY, "CITY_ATHENS", "Athens", 10);
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-08T10:00:00Z"), ZoneId.of("Europe/Athens"));
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 8);
     private static final Instant NOW = CLOCK.instant();
@@ -101,7 +103,7 @@ class ApplicationServiceTest {
 
     private JobPosting posting(int openings, LocalDate deadline, LocalDate publishedOn) throws Exception {
         JobPosting posting = JobPosting.create(anna, new JobPostingDetails("Java developer", "Spring Boot", backend,
-                "Athens", WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, openings, deadline));
+                ATHENS, WorkMode.HYBRID, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, openings, deadline));
         posting.publish(anna, publishedOn);
         return posting;
     }

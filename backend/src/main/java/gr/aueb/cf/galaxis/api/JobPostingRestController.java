@@ -49,7 +49,8 @@ public class JobPostingRestController {
 
     @Operation(summary = "Search the catalogue",
             description = "Candidates see open postings and the ones they applied to; recruiters also see all of "
-                    + "their company's postings, including drafts; admins see everything.")
+                    + "their company's postings, including drafts; admins see everything. A repeated filter means any of its "
+                    + "values. Sort by createdAt, title, salaryMax or applicationDeadline; postings without the value come last.")
     @GetMapping
     public ResponseEntity<PageDTO<JobPostingReadOnlyDTO>> getJobs(
             @ParameterObject JobFilters filters,

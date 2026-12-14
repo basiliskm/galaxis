@@ -4,6 +4,7 @@ import gr.aueb.cf.galaxis.TestMySql;
 import gr.aueb.cf.galaxis.core.JpaAuditingConfig;
 import gr.aueb.cf.galaxis.core.filters.JobFilters;
 import gr.aueb.cf.galaxis.model.Application;
+import gr.aueb.cf.galaxis.model.ExperienceLevel;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
 import gr.aueb.cf.galaxis.model.ApplicationStatusChange;
 import gr.aueb.cf.galaxis.model.CodeListValue;
@@ -18,6 +19,7 @@ import gr.aueb.cf.galaxis.model.TechnologySkill;
 import gr.aueb.cf.galaxis.model.StoredFile;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.model.WorkMode;
+import gr.aueb.cf.galaxis.service.JobPostingService;
 import gr.aueb.cf.galaxis.specification.JobSpecification;
 import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +31,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -53,7 +56,7 @@ class JobPostingRepositoryTest {
 
     private static final LocalDate TODAY = LocalDate.now();
     private static final StoredFile CV = new StoredFile("cv.pdf", "application/pdf", 1_000, "2026/12/cv.pdf");
-    private static final JobFilters NO_FILTERS = new JobFilters(null, null, null, null, null, null, null, null, null);
+    private static final JobFilters NO_FILTERS = new JobFilters(null, null, null, null, null, null, null, null, null, null, null, null);
 
     @Autowired private TestEntityManager em;
     @Autowired private CodeListValueRepository codeListValueRepository;
@@ -61,6 +64,7 @@ class JobPostingRepositoryTest {
     @Autowired private ApplicationRepository applicationRepository;
 
     private CodeListValue backend;
+    private CodeListValue thessaloniki;
     private Company acme;
     private Company globex;
     private User anna;           // recruiter της Acme
@@ -76,9 +80,14 @@ class JobPostingRepositoryTest {
                 .filter(value -> value.getDescription().equals(name)).findFirst().orElseThrow();
     }
 
+    private CodeListValue city(String ucode) {
+        return codeListValueRepository.findByUcode(ucode).orElseThrow();
+    }
+
     @BeforeEach
     void setUp() throws Exception {
         backend = category("Backend");
+        thessaloniki = city("CITY_THESSALONIKI");
 
         acme = em.persist(new Company("Acme", "Software house", "https://acme.example"));
         globex = em.persist(new Company("Globex", null, null));
@@ -90,13 +99,13 @@ class JobPostingRepositoryTest {
         eleni = em.persist(new User("eleni", "eleni@example.com", "x", "Eleni", "M", Role.CANDIDATE));
         admin = em.persist(new User("admin", "admin@galaxis.local", "x", "System", "Admin", Role.ADMIN));
 
-        javaJob = JobPosting.create(annaProfile, details("Java developer", "Spring Boot", WorkMode.HYBRID, "Athens"));
+        javaJob = JobPosting.create(annaProfile, details("Java developer", "Spring Boot", WorkMode.HYBRID, "CITY_ATHENS"));
         javaJob.publish(annaProfile, TODAY);
         em.persist(javaJob);
 
         em.persist(JobPosting.create(annaProfile, details("Acme draft", "Not ready", WorkMode.REMOTE, null)));
 
-        JobPosting globexJob = JobPosting.create(georgeProfile, details("Globex data engineer", "Kafka", WorkMode.ON_SITE, "Thessaloniki"));
+        JobPosting globexJob = JobPosting.create(georgeProfile, details("Globex data engineer", "Kafka", WorkMode.ON_SITE, "CITY_THESSALONIKI"));
         globexJob.publish(georgeProfile, TODAY);
         em.persist(globexJob);
         em.persist(Application.apply(maria, globexJob, CV, null, TODAY));
@@ -105,8 +114,8 @@ class JobPostingRepositoryTest {
         em.flush();
     }
 
-    private JobPostingDetails details(String title, String description, WorkMode mode, String location) {
-        return new JobPostingDetails(title, description, backend, location, mode, EmploymentType.FULL_TIME,
+    private JobPostingDetails details(String title, String description, WorkMode mode, String cityUcode) {
+        return new JobPostingDetails(title, description, backend, cityUcode == null ? null : city(cityUcode), mode, EmploymentType.FULL_TIME, ExperienceLevel.MID,
                 null, null, 1, null);
     }
 
@@ -137,7 +146,7 @@ class JobPostingRepositoryTest {
 
     @Test
     void mineMeansMyCompanyForARecruiterAndMyApplicationsForACandidate() {
-        JobFilters mine = new JobFilters(null, null, null, null, null, null, null, null, true);
+        JobFilters mine = new JobFilters(null, null, null, null, null, null, null, null, null, null, null, true);
 
         assertThat(titlesVisibleTo(anna, mine)).containsExactlyInAnyOrder("Java developer", "Acme draft");
         assertThat(titlesVisibleTo(maria, mine)).containsExactly("Globex data engineer");
@@ -146,19 +155,58 @@ class JobPostingRepositoryTest {
 
     @Test
     void theFiltersNarrowTheVisiblePostings() {
-        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, null, WorkMode.REMOTE, null, null, null, null)))
+        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, null, null, List.of(WorkMode.REMOTE), null, null, null, null, null, null)))
                 .containsExactly("Acme draft");
-        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, globex.getId(), null, null, null, null, null)))
+        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, List.of(globex.getId()), null, null, null, null, null, null, null, null)))
                 .containsExactly("Globex data engineer");
-        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, null, null, null, "thessa", null, null)))
+        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, null, null, null, null, null, thessaloniki.getId(), null, null, null)))
                 .containsExactly("Globex data engineer");
+    }
+
+    private static JobFilters level(ExperienceLevel level) {
+        return new JobFilters(null, null, null, null, null, null, null, List.of(level), null, null, null, null);
+    }
+
+    @Test
+    void experienceSalaryAndSectorNarrowTheVisiblePostings() throws Exception {
+        JobPosting senior = JobPosting.create(annaProfile, new JobPostingDetails("Senior Java", "Payments", backend, null,
+                WorkMode.REMOTE, EmploymentType.FULL_TIME, ExperienceLevel.SENIOR, 50_000, null, 1, null));
+        senior.publish(annaProfile, TODAY);
+        em.persist(senior);
+        acme.changeProfile(new Company.Profile("Acme", null, null, null, null, null, null, null, null,
+                List.of(city("SEC_FINTECH")), List.of()));
+        em.flush();
+
+        assertThat(titlesVisibleTo(eleni, level(ExperienceLevel.SENIOR))).containsExactly("Senior Java");
+        assertThat(titlesVisibleTo(eleni, level(ExperienceLevel.LEAD))).isEmpty();
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, null, null, null, null, null, null, null, null, true, null, null)))
+                .containsExactly("Senior Java");
+        assertThat(titlesVisibleTo(admin, new JobFilters(null, null, null, null, List.of(city("SEC_FINTECH").getId()), null,
+                null, null, null, null, null, null)))
+                .containsExactlyInAnyOrder("Java developer", "Acme draft", "Senior Java");
+    }
+
+    @Test
+    void theDeadlineSortPutsPostingsWithoutADeadlineLast() throws Exception {
+        for (int days : new int[] {10, 3}) {
+            JobPosting posting = JobPosting.create(annaProfile, new JobPostingDetails("In " + days + " days", "D", backend,
+                    null, WorkMode.REMOTE, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, TODAY.plusDays(days)));
+            posting.publish(annaProfile, TODAY);
+            em.persist(posting);
+        }
+        em.flush();
+
+        Pageable byDeadline = JobPostingService.sortable(PageRequest.of(0, 50, Sort.by("applicationDeadline")));
+        assertThat(postingRepository.findAll(JobSpecification.build(NO_FILTERS, eleni, null), byDeadline)
+                .map(JobPosting::getTitle).getContent())
+                .containsExactly("In 3 days", "In 10 days", "Java developer");
     }
 
     @Test
     void theTextSearchIgnoresCaseAndTreatsPercentLiterally() {
-        assertThat(titlesVisibleTo(eleni, new JobFilters("SPRING", null, null, null, null, null, null, null, null)))
+        assertThat(titlesVisibleTo(eleni, new JobFilters("SPRING", null, null, null, null, null, null, null, null, null, null, null)))
                 .containsExactly("Java developer");
-        assertThat(titlesVisibleTo(eleni, new JobFilters("%", null, null, null, null, null, null, null, null))).isEmpty();
+        assertThat(titlesVisibleTo(eleni, new JobFilters("%", null, null, null, null, null, null, null, null, null, null, null))).isEmpty();
     }
 
     @Test
@@ -166,18 +214,18 @@ class JobPostingRepositoryTest {
         CodeListValue frontend = category("Frontend");
         CodeListValue mobile = category("Mobile");
         JobPosting angularJob = JobPosting.create(annaProfile, new JobPostingDetails("Angular developer", "Signals",
-                frontend, "Athens", WorkMode.REMOTE, EmploymentType.FULL_TIME, null, null, 1, null));
+                frontend, city("CITY_ATHENS"), WorkMode.REMOTE, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, null));
         angularJob.publish(annaProfile, TODAY);
         em.persist(angularJob);
         em.flush();
 
         assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(backend.getId(), frontend.getId()), null,
-                null, null, null, null, null, null)))
+                null, null, null, null, null, null, null, null, null)))
                 .containsExactlyInAnyOrder("Java developer", "Angular developer");
         assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(frontend.getId(), mobile.getId()), null,
-                null, null, null, null, null, null)))
+                null, null, null, null, null, null, null, null, null)))
                 .containsExactly("Angular developer");
-        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(), null, null, null, null, null, null, null)))
+        assertThat(titlesVisibleTo(eleni, new JobFilters(null, List.of(), null, null, null, null, null, null, null, null, null, null)))
                 .containsExactlyInAnyOrder("Java developer", "Angular developer");
     }
 
@@ -195,11 +243,11 @@ class JobPostingRepositoryTest {
         em.flush();
 
         assertThat(titlesVisibleTo(eleni, new JobFilters(null, null, List.of(java.getId(), vue.getId()),
-                null, null, null, null, null, null))).containsExactly("Java developer");
+                null, null, null, null, null, null, null, null, null))).containsExactly("Java developer");
         assertThat(titlesVisibleTo(eleni, new JobFilters(null, null, List.of(java.getId(), kotlin.getId()),
-                null, null, null, null, null, null))).containsExactly("Java developer");
+                null, null, null, null, null, null, null, null, null))).containsExactly("Java developer");
         assertThat(titlesVisibleTo(eleni, new JobFilters(null, null, List.of(vue.getId()),
-                null, null, null, null, null, null))).isEmpty();
+                null, null, null, null, null, null, null, null, null))).isEmpty();
     }
 
     @Test
@@ -217,7 +265,7 @@ class JobPostingRepositoryTest {
 
     @Test
     void theTextSearchAlsoMatchesTheCompanyName() {
-        assertThat(titlesVisibleTo(admin, new JobFilters("ACME", null, null, null, null, null, null, null, null)))
+        assertThat(titlesVisibleTo(admin, new JobFilters("ACME", null, null, null, null, null, null, null, null, null, null, null)))
                 .containsExactlyInAnyOrder("Java developer", "Acme draft");
     }
 

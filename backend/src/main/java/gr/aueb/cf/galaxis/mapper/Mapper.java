@@ -119,7 +119,9 @@ public class Mapper {
                 company.getTechnologies().stream().map(this::mapToCodeListValueDTO).toList(),
                 editable, manageRecruiters,
                 openJobs.stream().map(job -> new CompanyJobDTO(job.getUuid().toString(), job.getTitle(),
-                        job.getLocation(), job.getWorkMode().name(), job.getEmploymentType().name())).toList());
+                        job.getCity() == null ? null : job.getCity().getDescription(),
+                        job.getCity() == null ? null : job.getCity().getDescriptionEl(),
+                        job.getWorkMode().name(), job.getEmploymentType().name())).toList());
     }
 
     public CategoryReadOnlyDTO mapToCategoryReadOnlyDTO(CodeListValue category) {
@@ -138,12 +140,16 @@ public class Mapper {
                 posting.getDescription(),
                 posting.getCompany().getId(),
                 posting.getCompany().getName(),
+                FileStorageService.imageName(posting.getCompany().getLogoPath()),
                 posting.getCategory().getId(),
                 posting.getCategory().getDescription(),
                 posting.getCategory().getDescriptionEl(),
-                posting.getLocation(),
+                posting.getCity() == null ? null : posting.getCity().getId(),
+                posting.getCity() == null ? null : posting.getCity().getDescription(),
+                posting.getCity() == null ? null : posting.getCity().getDescriptionEl(),
                 posting.getWorkMode().name(),
                 posting.getEmploymentType().name(),
+                posting.getExperienceLevel() == null ? null : posting.getExperienceLevel().name(),
                 posting.getSalaryMin(),
                 posting.getSalaryMax(),
                 posting.getOpenings(),

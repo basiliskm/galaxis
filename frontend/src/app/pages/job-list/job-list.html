@@ -7,161 +7,222 @@
   }
 </div>
 
-
-<form class="card card-body mb-4 filters" [formGroup]="form" (ngSubmit)="search()">
-  <div class="row g-2 align-items-end">
-    <div class="col-md-4">
-      <label class="form-label small" for="q">{{ 'jobs.search' | t }}</label>
+<form class="card card-body mb-4 search-bar" [formGroup]="searchForm" (ngSubmit)="search()" role="search">
+  <div class="row g-2">
+    <div class="col-md-6">
+      <label class="visually-hidden" for="q">{{ 'jobs.search' | t }}</label>
       <div class="input-group">
         <span class="input-group-text"><span class="material-symbols-outlined">search</span></span>
-        <input id="q" class="form-control" formControlName="q" />
+        <input id="q" class="form-control" formControlName="q" [placeholder]="'jobs.search' | t" />
       </div>
     </div>
-    <div class="col-md-2">
-      <label class="form-label small" for="location">{{ 'jobs.location' | t }}</label>
-      <input id="location" class="form-control" formControlName="location" />
-    </div>
-    <div class="col-md-3">
-      <label class="form-label small" for="workMode">{{ 'job.workMode' | t }}</label>
-      <select id="workMode" class="form-select" formControlName="workMode">
-        <option value="">{{ 'jobs.anyWorkMode' | t }}</option>
-        @for (mode of workModes; track mode) {
-          <option [value]="mode">{{ 'workMode.' + mode | t }}</option>
-        }
-      </select>
-    </div>
-    <div class="col-md-3">
-      <label class="form-label small" for="employmentType">{{ 'job.employment' | t }}</label>
-      <select id="employmentType" class="form-select" formControlName="employmentType">
-        <option value="">{{ 'jobs.anyEmployment' | t }}</option>
-        @for (type of employmentTypes; track type) {
-          <option [value]="type">{{ 'employment.' + type | t }}</option>
-        }
-      </select>
-    </div>
-    @if (categories().length) {
-      <div class="col-12">
-        <div class="form-label small mb-1" id="categories-label">{{ 'jobs.categories' | t }}</div>
-        <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="categories-label">
-          @for (category of categories(); track category.id) {
-            <button
-              type="button"
-              class="cat-chip"
-              [attr.aria-pressed]="isPicked(category.id)"
-              (click)="toggleCategory(category.id)"
-            >
-              {{ category.name | localName: category.nameEl }}
-            </button>
+    <div class="col-md-4">
+      <label class="visually-hidden" for="where">{{ 'job.city' | t }}</label>
+      <div class="input-group">
+        <span class="input-group-text"><span class="material-symbols-outlined">location_on</span></span>
+        <select id="where" class="form-select" formControlName="where">
+          <option value="">{{ 'jobs.anyCity' | t }}</option>
+          @for (city of cities(); track city.id) {
+            <option [value]="'' + city.id">{{ city.description | localName: city.descriptionEl }}</option>
           }
+          <option [value]="remote">{{ 'city.remote' | t }}</option>
+        </select>
+      </div>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-gx">{{ 'jobs.searchButton' | t }}</button>
+    </div>
+  </div>
+</form>
+
+<ng-template #group let-key="key" let-title="title" let-options="options">
+  @if (options.length) {
+    <fieldset class="filter-group">
+      <legend>{{ title | t }}</legend>
+      @for (option of visible(key, options); track option.value) {
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" [id]="key + '-' + option.value"
+                 [checked]="isPicked(key, option.value)" (change)="toggle(key, option.value)" />
+          <label class="form-check-label" [for]="key + '-' + option.value">{{ option.label }}</label>
         </div>
-      </div>
-    }
-    @if (technologyGroups().length) {
-      <div class="col-12">
-        <label class="form-label small mb-1" for="technologyAdd">{{ 'jobs.technologies' | t }}</label>
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-          @for (id of form.controls.technologyIds.value; track id) {
-            <button type="button" class="cat-chip" aria-pressed="true" (click)="removeTechnology(id)"
-                    [attr.aria-label]="'technology.remove' | t: { name: technologyName(id) }">
-              {{ technologyName(id) }}
-            </button>
-          }
-          <select id="technologyAdd" class="form-select form-select-sm w-auto" (change)="addTechnology($event)">
+      }
+      @if (isExpanded(key)) {
+        <button type="button" class="btn btn-link btn-sm p-0 more" (click)="toggleGroup(key)">{{ 'jobs.less' | t }}</button>
+      } @else if (hidden(key, options); as count) {
+        <button type="button" class="btn btn-link btn-sm p-0 more" (click)="toggleGroup(key)">
+          {{ 'jobs.more' | t: { count: count } }}
+        </button>
+      }
+    </fieldset>
+  }
+</ng-template>
+
+<div class="row g-4">
+  <aside class="col-lg-3">
+    <button type="button" class="btn btn-outline-gx w-100 d-lg-none mb-3 d-flex justify-content-center align-items-center gap-1"
+            [attr.aria-expanded]="filtersOpen()" aria-controls="job-filters" (click)="filtersOpen.set(!filtersOpen())">
+      <span class="material-symbols-outlined">tune</span>{{ 'jobs.filters' | t }}
+      @if (chips().length) {
+        <span class="badge rounded-pill text-bg-secondary">{{ chips().length }}</span>
+      }
+    </button>
+    <div id="job-filters" class="card card-body filters d-lg-block" [class.d-none]="!filtersOpen()">
+      <ng-container *ngTemplateOutlet="group; context: { key: 'categoryId', title: 'jobs.filter.category', options: categoryOptions() }" />
+
+      <fieldset class="filter-group">
+        <legend>{{ 'jobs.filter.salary' | t }}</legend>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="withSalary"
+                 [checked]="query().withSalary" (change)="setFlag('withSalary', !query().withSalary)" />
+          <label class="form-check-label" for="withSalary">{{ 'jobs.filter.withSalary' | t }}</label>
+        </div>
+      </fieldset>
+
+      <ng-container *ngTemplateOutlet="group; context: { key: 'workMode', title: 'jobs.filter.workMode', options: workModeOptions() }" />
+      <ng-container *ngTemplateOutlet="group; context: { key: 'employmentType', title: 'jobs.filter.employment', options: employmentOptions() }" />
+      <ng-container *ngTemplateOutlet="group; context: { key: 'experienceLevel', title: 'jobs.filter.experience', options: experienceOptions() }" />
+      <ng-container *ngTemplateOutlet="group; context: { key: 'sectorId', title: 'jobs.filter.sector', options: sectorOptions() }" />
+      <ng-container *ngTemplateOutlet="group; context: { key: 'companyId', title: 'jobs.filter.company', options: companyOptions() }" />
+
+      @if (technologyGroups().length) {
+        <fieldset class="filter-group">
+          <legend>{{ 'jobs.filter.technologies' | t }}</legend>
+          <select id="technologyAdd" class="form-select form-select-sm" (change)="addTechnology($event)"
+                  [attr.aria-label]="'technology.add' | t">
             <option value="">{{ 'technology.add' | t }}</option>
-            @for (group of technologyGroups(); track group.id) {
-              <optgroup [label]="group.name">
-                @for (value of group.items; track value.id) {
-                  <option [value]="value.id" [disabled]="isTechnologyPicked(value.id)">{{ value.description | localName: value.descriptionEl }}</option>
+            @for (techGroup of technologyGroups(); track techGroup.id) {
+              <optgroup [label]="techGroup.name">
+                @for (value of techGroup.items; track value.id) {
+                  <option [value]="value.id" [disabled]="isPicked('technologyId', value.id)">
+                    {{ value.description | localName: value.descriptionEl }}
+                  </option>
                 }
               </optgroup>
             }
           </select>
           @if (myTechnologyIds().length) {
-            <button type="button" class="btn btn-sm btn-outline-gx" (click)="useMyTechnologies()">
+            <button type="button" class="btn btn-link btn-sm p-0 more" (click)="useMyTechnologies()">
               {{ 'jobs.myTechnologies' | t }}
             </button>
           }
-        </div>
-      </div>
-    }
-    @if (auth.hasRole('CANDIDATE', 'RECRUITER')) {
-      <div class="col-md-5">
-        <div class="form-check mt-md-4">
-          <input id="mine" type="checkbox" class="form-check-input" formControlName="mine" />
-          <label class="form-check-label" for="mine">
-            {{ (auth.hasRole('RECRUITER') ? 'jobs.mineRecruiter' : 'jobs.mineCandidate') | t }}
-          </label>
-        </div>
-      </div>
-    }
-    <div class="col d-flex gap-2 justify-content-md-end">
-      <button type="button" class="btn btn-outline-secondary" (click)="clear()">{{ 'jobs.clear' | t }}</button>
-      <button type="submit" class="btn btn-gx">{{ 'jobs.filter' | t }}</button>
-    </div>
-  </div>
-</form>
+        </fieldset>
+      }
 
-@if (errorMessage(); as message) {
-  <div class="alert alert-danger">{{ message }}</div>
-} @else if (loading() && !results()) {
-  <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
-} @else if (results(); as page) {
-  <p class="text-body-secondary small mb-2">{{ 'jobs.count' | t: { count: page.totalElements } }}</p>
-
-  <div class="row g-3" [class.opacity-50]="loading()">
-    @for (job of page.content; track job.uuid) {
-      <div class="col-md-6 col-xl-4">
-        <a class="card h-100 job-card text-reset text-decoration-none" [routerLink]="['/jobs', job.uuid]">
-          <div class="card-body d-flex flex-column">
-            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-              <h2 class="h6 mb-0 job-title">{{ job.title }}</h2>
-              @if (job.status !== 'OPEN') {
-                <span class="gx-badge gx-job-{{ job.status }}">{{ 'jobStatus.' + job.status | t }}</span>
-              }
-            </div>
-            <div class="text-body-secondary small mb-2">{{ job.companyName }} · {{ job.categoryName | localName: job.categoryNameEl }}</div>
-            <div class="gx-meta mb-2">
-              @if (job.location) {
-                <span><span class="material-symbols-outlined">location_on</span>{{ job.location }}</span>
-              }
-              <span><span class="material-symbols-outlined">home_work</span>{{ 'workMode.' + job.workMode | t }}</span>
-              <span><span class="material-symbols-outlined">schedule</span>{{ 'employment.' + job.employmentType | t }}</span>
-            </div>
-            @if (job.technologies.length) {
-              <app-technology-badges class="d-block mb-2" [skills]="job.technologies" [matches]="matches(job)" />
-            }
-            @if (i18n.salary(job.salaryMin, job.salaryMax); as salary) {
-              <div class="mb-2">
-                <div class="fw-medium">{{ salary }}</div>
-                <app-net-salary [min]="job.salaryMin" [max]="job.salaryMax" [nets]="nets()" />
-              </div>
-            }
-            <div class="mt-auto d-flex justify-content-between small text-body-secondary">
-              <span>{{ 'jobs.openings' | t: { count: job.openings } }}</span>
-              @if (job.applicationDeadline) {
-                <span>{{ 'jobs.deadline' | t: { date: (job.applicationDeadline | gxDate) } }}</span>
-              }
-            </div>
+      @if (auth.hasRole('CANDIDATE', 'RECRUITER')) {
+        <fieldset class="filter-group">
+          <legend>{{ 'jobs.filter.mine' | t }}</legend>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="mine"
+                   [checked]="query().mine" (change)="setFlag('mine', !query().mine)" />
+            <label class="form-check-label" for="mine">{{ mineLabel() | t }}</label>
           </div>
-        </a>
+        </fieldset>
+      }
+    </div>
+  </aside>
+
+  <section class="col-lg-9" aria-live="polite">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 class="h5 mb-0 results-heading">{{ heading() }}</h2>
+      <div class="d-flex align-items-center gap-2">
+        <label class="small text-body-secondary text-nowrap" for="sort">{{ 'jobs.sort' | t }}</label>
+        <select id="sort" class="form-select form-select-sm w-auto" [value]="query().sort" (change)="sortBy($event)">
+          @for (sort of sorts; track sort) {
+            <option [value]="sort" [selected]="query().sort === sort">{{ 'jobs.sort.' + sort | t }}</option>
+          }
+        </select>
       </div>
-    } @empty {
-      <div class="col-12">
-        <div class="card card-body text-center text-body-secondary py-5">{{ 'jobs.none' | t }}</div>
+    </div>
+
+    @if (chips().length) {
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3 chips">
+        @for (chip of chips(); track chip.key + '-' + chip.value) {
+          <button type="button" class="filter-chip" (click)="remove(chip)"
+                  [attr.aria-label]="'jobs.removeFilter' | t: { name: chip.label }">
+            {{ chip.label }}<span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        }
+        <button type="button" class="btn btn-link btn-sm p-0" (click)="clearAll()">{{ 'jobs.clearAll' | t }}</button>
       </div>
     }
-  </div>
 
-  @if (page.totalPages > 1) {
-    <nav class="d-flex justify-content-center align-items-center gap-3 mt-4" aria-label="pagination">
-      <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="page.page === 0" (click)="goTo(page.page - 1)">
-        {{ 'common.previous' | t }}
-      </button>
-      <span class="small text-body-secondary">{{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}</span>
-      <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="page.page + 1 >= page.totalPages"
-              (click)="goTo(page.page + 1)">
-        {{ 'common.next' | t }}
-      </button>
-    </nav>
-  }
-}
+    @if (errorMessage(); as message) {
+      <div class="alert alert-danger">{{ message }}</div>
+    } @else if (loading() && !results()) {
+      <p class="text-body-secondary">{{ 'common.loading' | t }}</p>
+    } @else if (results(); as page) {
+      <ul class="list-unstyled d-flex flex-column gap-2 mb-0" [class.opacity-50]="loading()">
+        @for (job of page.content; track job.uuid) {
+          <li>
+            <a class="card job-row text-reset text-decoration-none" [routerLink]="['/jobs', job.uuid]">
+              <div class="card-body d-flex gap-3">
+                @if (logo(job.companyLogo); as src) {
+                  <img class="company-logo" [src]="src" [alt]="job.companyName" />
+                } @else {
+                  <span class="company-logo initials" aria-hidden="true">{{ initials(job.companyName) }}</span>
+                }
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div class="min-w-0">
+                      <div class="small text-body-secondary">{{ job.companyName }}</div>
+                      <h3 class="h6 mb-1 job-title">
+                        {{ job.title }}
+                        @if (job.status !== 'OPEN') {
+                          <span class="gx-badge gx-job-{{ job.status }} ms-1">{{ 'jobStatus.' + job.status | t }}</span>
+                        }
+                      </h3>
+                    </div>
+                    @if (daysLeft(job); as days) {
+                      <span class="small fw-medium deadline" [class.soon]="days <= 3">
+                        {{ 'jobs.daysLeft' | t: { count: days } }}
+                      </span>
+                    } @else if (daysLeft(job) === 0) {
+                      <span class="small fw-medium deadline soon">{{ 'jobs.lastDay' | t }}</span>
+                    }
+                  </div>
+                  <div class="meta-line small text-body-secondary mb-1">
+                    <span>
+                      <span class="material-symbols-outlined">location_on</span>
+                      {{ job.cityName ? (job.cityName | localName: job.cityNameEl) : ('workMode.REMOTE' | t) }}
+                    </span>
+                    <span>{{ job.categoryName | localName: job.categoryNameEl }}</span>
+                    <span>{{ 'workMode.' + job.workMode | t }}</span>
+                    <span>{{ 'employment.' + job.employmentType | t }}</span>
+                    @if (job.experienceLevel) {
+                      <span>{{ 'experience.' + job.experienceLevel | t }}</span>
+                    }
+                    <span>{{ ago(job.createdAt) }}</span>
+                  </div>
+                  @if (job.technologies.length) {
+                    <app-technology-badges class="d-block mb-1" [skills]="job.technologies" [matches]="matches(job)" />
+                  }
+                  @if (i18n.salary(job.salaryMin, job.salaryMax); as salary) {
+                    <div class="d-flex flex-wrap align-items-baseline gap-2">
+                      <span class="fw-medium salary">{{ salary }}</span>
+                      <app-net-salary [min]="job.salaryMin" [max]="job.salaryMax" [nets]="nets()" />
+                    </div>
+                  }
+                </div>
+              </div>
+            </a>
+          </li>
+        } @empty {
+          <li class="card card-body text-center text-body-secondary py-5">{{ 'jobs.none' | t }}</li>
+        }
+      </ul>
+
+      @if (page.totalPages > 1) {
+        <nav class="d-flex justify-content-center align-items-center gap-3 mt-4" aria-label="pagination">
+          <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="page.page === 0" (click)="goTo(page.page - 1)">
+            {{ 'common.previous' | t }}
+          </button>
+          <span class="small text-body-secondary">{{ 'common.pageOf' | t: { page: page.page + 1, pages: page.totalPages } }}</span>
+          <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="page.page + 1 >= page.totalPages"
+                  (click)="goTo(page.page + 1)">
+            {{ 'common.next' | t }}
+          </button>
+        </nav>
+      }
+    }
+  </section>
+</div>

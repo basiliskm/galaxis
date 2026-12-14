@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ApplicationTest {
+    private static final CodeListValue ATHENS = new CodeListValue(CodeLists.CITY, "CITY_ATHENS", "Athens", 10);
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 8);
     private static final Instant NOW = Instant.parse("2026-12-08T10:00:00Z");
     private static final StoredFile CV = new StoredFile("cv.pdf", "application/pdf", 120_000, "2026/12/abc.pdf");
@@ -28,7 +29,7 @@ class ApplicationTest {
 
     private JobPosting openPosting(int openings) throws Exception {
         JobPosting posting = JobPosting.create(anna, new JobPostingDetails("Java developer", "D",
-                new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10), "Athens", WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, openings, null));
+                new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10), ATHENS, WorkMode.HYBRID, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, openings, null));
         posting.publish(anna, TODAY);
         return posting;
     }
@@ -74,7 +75,7 @@ class ApplicationTest {
     @Test
     void aDraftOrExpiredPostingDoesNotAcceptApplications() throws Exception {
         JobPosting draft = JobPosting.create(anna, new JobPostingDetails("Draft", "D", new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10),
-                null, WorkMode.REMOTE, EmploymentType.PART_TIME, null, null, 1, TODAY));
+                null, WorkMode.REMOTE, EmploymentType.PART_TIME, ExperienceLevel.MID, null, null, 1, TODAY));
         JobPosting expired = openPosting(1);
 
         assertThatThrownBy(() -> Application.apply(maria, draft, CV, null, TODAY))

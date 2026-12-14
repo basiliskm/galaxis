@@ -42,7 +42,7 @@ describe('I18nService', () => {
     const i18n = create();
     i18n.setLang('en');
 
-    expect(i18n.t('jobs.count', { count: 3 })).toBe('3 jobs');
+    expect(i18n.t('jobs.found', { count: 3 })).toBe('3 available jobs');
     expect(i18n.t('no.such.key')).toBe('no.such.key');
   });
 
@@ -50,8 +50,8 @@ describe('I18nService', () => {
     const i18n = create();
     i18n.setLang('el');
 
-    expect(i18n.t('jobs.count', { count: 1 })).toBe('1 αγγελία');
-    expect(i18n.t('jobs.count', { count: 0 })).toBe('0 αγγελίες');
+    expect(i18n.t('jobs.found', { count: 1 })).toBe('1 διαθέσιμη θέση εργασίας');
+    expect(i18n.t('jobs.found', { count: 0 })).toBe('0 διαθέσιμες θέσεις εργασίας');
     // Χωρίς ενικό στο λεξικό μένει το κανονικό κείμενο.
     expect(i18n.t('stats.total')).toBe(i18n.t('stats.total', { count: 1 }));
   });

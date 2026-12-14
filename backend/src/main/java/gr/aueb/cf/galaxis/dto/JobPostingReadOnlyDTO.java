@@ -10,12 +10,16 @@ public record JobPostingReadOnlyDTO(
         String description,
         Long companyId,
         String companyName,
+        String companyLogo,
         Long categoryId,
         String categoryName,
         String categoryNameEl,
-        String location,
+        Long cityId,
+        String cityName,
+        String cityNameEl,
         String workMode,
         String employmentType,
+        String experienceLevel,
         Integer salaryMin,
         Integer salaryMax,
         int openings,
@@ -29,8 +33,8 @@ public record JobPostingReadOnlyDTO(
         ApplicationRefDTO myApplication
 ) {
     public JobPostingReadOnlyDTO withMyApplication(ApplicationRefDTO application) {
-        return new JobPostingReadOnlyDTO(uuid, title, description, companyId, companyName, categoryId, categoryName,
-                categoryNameEl, location, workMode, employmentType, salaryMin, salaryMax, openings, applicationDeadline, status,
+        return new JobPostingReadOnlyDTO(uuid, title, description, companyId, companyName, companyLogo, categoryId,
+                categoryName, categoryNameEl, cityId, cityName, cityNameEl, workMode, employmentType, experienceLevel, salaryMin, salaryMax, openings, applicationDeadline, status,
                 acceptingApplications, managedByYou, createdBy, createdAt, technologies, application);
     }
 }

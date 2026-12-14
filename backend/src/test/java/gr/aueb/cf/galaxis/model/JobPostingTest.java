@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JobPostingTest {
+    private static final CodeListValue ATHENS = new CodeListValue(CodeLists.CITY, "CITY_ATHENS", "Athens", 10);
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 8);
 
     private final Company acme = new Company("Acme", null, null);
@@ -27,8 +28,8 @@ class JobPostingTest {
     }
 
     private JobPostingDetails details(int openings, LocalDate deadline) {
-        return new JobPostingDetails("Java developer", "Spring Boot and MySQL", backend, "Athens",
-                WorkMode.HYBRID, EmploymentType.FULL_TIME, 30_000, 40_000, openings, deadline);
+        return new JobPostingDetails("Java developer", "Spring Boot and MySQL", backend, ATHENS,
+                WorkMode.HYBRID, EmploymentType.FULL_TIME, ExperienceLevel.MID, 30_000, 40_000, openings, deadline);
     }
 
     private JobPosting draft(int openings) throws Exception {
@@ -68,7 +69,7 @@ class JobPostingTest {
     @Test
     void theSalaryRangeMustBeInOrder() {
         JobPostingDetails reversed = new JobPostingDetails("Java developer", "D", backend, null,
-                WorkMode.REMOTE, EmploymentType.FULL_TIME, 50_000, 40_000, 1, null);
+                WorkMode.REMOTE, EmploymentType.FULL_TIME, ExperienceLevel.MID, 50_000, 40_000, 1, null);
 
         assertThatThrownBy(() -> JobPosting.create(anna, reversed))
                 .isInstanceOf(EntityInvalidArgumentException.class)
@@ -78,12 +79,36 @@ class JobPostingTest {
     @Test
     void aPostingNeedsAtLeastOneOpeningAndATitle() {
         JobPostingDetails noTitle = new JobPostingDetails(" ", "D", backend, null,
-                WorkMode.REMOTE, EmploymentType.FULL_TIME, null, null, 1, null);
+                WorkMode.REMOTE, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, null);
 
         assertThatThrownBy(() -> JobPosting.create(anna, details(0, null)))
                 .isInstanceOf(EntityInvalidArgumentException.class);
         assertThatThrownBy(() -> JobPosting.create(anna, noTitle))
                 .isInstanceOf(EntityInvalidArgumentException.class);
+    }
+
+    @Test
+    void aCityIsRequiredUnlessTheJobIsRemote() throws Exception {
+        JobPostingDetails noCity = new JobPostingDetails("Java developer", "D", backend, null,
+                WorkMode.HYBRID, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, null);
+        JobPostingDetails notACity = new JobPostingDetails("Java developer", "D", backend, backend,
+                WorkMode.HYBRID, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, null);
+        JobPostingDetails remote = new JobPostingDetails("Java developer", "D", backend, null,
+                WorkMode.REMOTE, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, null);
+
+        assertThatThrownBy(() -> JobPosting.create(anna, noCity))
+                .isInstanceOf(EntityInvalidArgumentException.class).hasMessageContaining("city");
+        assertThatThrownBy(() -> JobPosting.create(anna, notACity)).isInstanceOf(EntityInvalidArgumentException.class);
+        assertThat(JobPosting.create(anna, remote).getCity()).isNull();
+        assertThat(draft(1).getCity()).isEqualTo(ATHENS);
+    }
+
+    @Test
+    void theExperienceLevelIsRequired() {
+        JobPostingDetails noLevel = new JobPostingDetails("Java developer", "D", backend, null,
+                WorkMode.REMOTE, EmploymentType.FULL_TIME, null, null, null, 1, null);
+
+        assertThatThrownBy(() -> JobPosting.create(anna, noLevel)).isInstanceOf(EntityInvalidArgumentException.class);
     }
 
     // δημοσίευση

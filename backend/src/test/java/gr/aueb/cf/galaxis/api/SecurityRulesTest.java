@@ -236,7 +236,7 @@ class SecurityRulesTest {
 
     private static final String JOB = """
             {"title": "Java developer", "description": "D", "categoryId": 1, "workMode": "REMOTE",
-             "employmentType": "FULL_TIME", "openings": 1}
+             "employmentType": "FULL_TIME", "experienceLevel": "MID", "openings": 1}
             """;
 
     @Test

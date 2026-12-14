@@ -9,15 +9,18 @@ import { ApplicationService } from '../../shared/services/application.service';
 import { JobService } from '../../shared/services/job.service';
 import { LookupService } from '../../shared/services/lookup.service';
 import { todayInGreece } from '../../shared/today';
-import { JobFormPage, salaryRange } from './job-form';
+import { JobFormPage, cityUnlessRemote, salaryRange } from './job-form';
 
 const OPEN_JOB = {
   uuid: 'j-1',
   title: 'Java Developer',
   description: 'Spring Boot',
   categoryId: 1,
-  location: null,
+  cityId: 2,
+  cityName: 'Thessaloniki',
+  cityNameEl: null,
   workMode: 'HYBRID',
+  experienceLevel: 'MID',
   employmentType: 'FULL_TIME',
   salaryMin: null,
   salaryMax: null,
@@ -27,6 +30,17 @@ const OPEN_JOB = {
   managedByYou: true,
   technologies: [],
 } as unknown as Job;
+
+describe('cityUnlessRemote', () => {
+  const group = (workMode: string, cityId: number | null) =>
+    new FormGroup({ workMode: new FormControl(workMode), cityId: new FormControl(cityId) });
+
+  it('asks for a city unless the job is remote', () => {
+    expect(cityUnlessRemote(group('HYBRID', null))).toEqual({ cityRequired: true });
+    expect(cityUnlessRemote(group('ON_SITE', 2))).toBeNull();
+    expect(cityUnlessRemote(group('REMOTE', null))).toBeNull();
+  });
+});
 
 describe('salaryRange', () => {
   const group = (min: number | null, max: number | null) =>
@@ -87,7 +101,7 @@ describe('JobFormPage', () => {
 
   it('sends a new job as a draft, with empty fields as null', () => {
     const { page, jobs, navigate, fixture } = render();
-    page.form.patchValue({ title: '  Java Developer ', categoryId: 1, description: 'Spring Boot', location: '  ' });
+    page.form.patchValue({ title: '  Java Developer ', categoryId: 1, description: 'Spring Boot', cityId: 2, experienceLevel: 'MID' });
 
     page.save();
     fixture.detectChanges();
@@ -95,7 +109,8 @@ describe('JobFormPage', () => {
     expect(jobs.create).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Java Developer',
-        location: null,
+        cityId: 2,
+        experienceLevel: 'MID',
         salaryMin: null,
         applicationDeadline: null,
         openings: 1,

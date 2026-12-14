@@ -52,7 +52,7 @@ describe('JobSearch', () => {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
 
     expect(navigate).toHaveBeenCalledWith(['/jobs'], {
-      queryParams: { q: 'java', categoryId: null, location: 'Thessaloniki', workMode: null },
+      queryParams: { q: 'java', categoryId: null, cityId: '2', workMode: null },
     });
   });
 
@@ -76,7 +76,7 @@ describe('JobSearch', () => {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
 
     expect(navigate).toHaveBeenCalledWith(['/jobs'], {
-      queryParams: { q: 'java', categoryId: [4, 7], location: 'Thessaloniki', workMode: null },
+      queryParams: { q: 'java', categoryId: [4, 7], cityId: '2', workMode: null },
     });
   });
 
@@ -103,7 +103,7 @@ describe('JobSearch', () => {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
 
     expect(navigate).toHaveBeenCalledWith(['/jobs'], {
-      queryParams: { q: null, categoryId: null, location: null, workMode: 'REMOTE' },
+      queryParams: { q: null, categoryId: null, cityId: null, workMode: 'REMOTE' },
     });
   });
 
@@ -146,7 +146,7 @@ describe('JobSearch', () => {
     expect(page.querySelectorAll('app-career-map .lines')).toHaveLength(2);
   });
 
-  it('names the cities in the language of the screen, and searches with that name', () => {
+  it('names the cities in the language of the screen, and searches by the city id', () => {
     const { fixture, page, navigate } = render(undefined, 'el');
 
     expect(chip(page, 'Θεσσαλονίκη')).toBeDefined();
@@ -157,7 +157,7 @@ describe('JobSearch', () => {
 
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
     expect(navigate).toHaveBeenCalledWith(['/jobs'], {
-      queryParams: { q: null, categoryId: null, location: 'Θεσσαλονίκη', workMode: null },
+      queryParams: { q: null, categoryId: null, cityId: '2', workMode: null },
     });
   });
 });

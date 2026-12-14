@@ -15,7 +15,16 @@ import {
   atMostTechnologies,
   toPicks,
 } from '../../shared/interfaces/technology';
-import { EMPLOYMENT_TYPES, EmploymentType, Job, JobForm as JobFormValue, WORK_MODES, WorkMode } from '../../shared/interfaces/job';
+import {
+  EMPLOYMENT_TYPES,
+  EXPERIENCE_LEVELS,
+  EmploymentType,
+  ExperienceLevel,
+  Job,
+  JobForm as JobFormValue,
+  WORK_MODES,
+  WorkMode,
+} from '../../shared/interfaces/job';
 import { ApplicationService } from '../../shared/services/application.service';
 import { JobService } from '../../shared/services/job.service';
 import { LookupService } from '../../shared/services/lookup.service';
@@ -25,20 +34,27 @@ type JobField =
   | 'title'
   | 'categoryId'
   | 'description'
-  | 'location'
+  | 'cityId'
   | 'workMode'
   | 'employmentType'
+  | 'experienceLevel'
   | 'salaryMin'
   | 'salaryMax'
   | 'openings'
   | 'applicationDeadline';
 
-export const JOB_LIMITS = { title: 200, description: 10_000, location: 100, minOpenings: 1, maxOpenings: 100 };
+export const JOB_LIMITS = { title: 200, description: 10_000, minOpenings: 1, maxOpenings: 100 };
 
 export function salaryRange(group: AbstractControl): ValidationErrors | null {
   const min = group.get('salaryMin')?.value as number | null;
   const max = group.get('salaryMax')?.value as number | null;
   return min != null && max != null && min > max ? { salaryRange: true } : null;
+}
+
+// Ίδιος κανόνας με το JobPosting.applyDetails: πόλη χρειάζεται κάθε αγγελία εκτός από την εξ αποστάσεως.
+export function cityUnlessRemote(group: AbstractControl): ValidationErrors | null {
+  const remote = group.get('workMode')?.value === 'REMOTE';
+  return !remote && group.get('cityId')?.value == null ? { cityRequired: true } : null;
 }
 
 @Component({
@@ -59,9 +75,20 @@ export class JobFormPage {
   protected readonly limits = JOB_LIMITS;
   protected readonly workModes: WorkMode[] = WORK_MODES;
   protected readonly employmentTypes: EmploymentType[] = EMPLOYMENT_TYPES;
+  protected readonly experienceLevels: ExperienceLevel[] = EXPERIENCE_LEVELS;
   protected readonly today = todayInGreece();
 
   readonly categories = signal<Category[]>([]);
+  private readonly cityValues = signal<CodeListValue[]>([]);
+  // Μια πόλη που ο admin απενεργοποίησε μένει διαθέσιμη στην αγγελία που την έχει ήδη.
+  readonly cities = computed(() => {
+    const active = this.cityValues();
+    const job = this.original();
+    if (!job?.cityId || active.some((city) => city.id === job.cityId)) {
+      return active;
+    }
+    return [...active, { id: job.cityId, description: job.cityName ?? '', descriptionEl: job.cityNameEl } as CodeListValue];
+  });
   protected readonly maxTechnologies = MAX_POSTING_TECHNOLOGIES;
   private readonly technologyValues = signal<CodeListValue[]>([]);
   readonly technologyGroups = signal<CodeListValue[]>([]);
@@ -90,9 +117,10 @@ export class JobFormPage {
       title: ['', [Validators.required, Validators.maxLength(JOB_LIMITS.title)]],
       categoryId: [null as number | null, Validators.required],
       description: ['', [Validators.required, Validators.maxLength(JOB_LIMITS.description)]],
-      location: ['', Validators.maxLength(JOB_LIMITS.location)],
+      cityId: [null as number | null],
       workMode: ['ON_SITE' as WorkMode, Validators.required],
       employmentType: ['FULL_TIME' as EmploymentType, Validators.required],
+      experienceLevel: [null as ExperienceLevel | null, Validators.required],
       salaryMin: [null as number | null, Validators.min(0)],
       salaryMax: [null as number | null, Validators.min(0)],
       openings: [
@@ -105,11 +133,12 @@ export class JobFormPage {
         validators: atMostTechnologies(MAX_POSTING_TECHNOLOGIES),
       }),
     },
-    { validators: salaryRange },
+    { validators: [salaryRange, cityUnlessRemote] },
   );
 
   constructor() {
     this.lookupService.getCategories().subscribe((categories) => this.categories.set(categories));
+    this.lookupService.getCodeList('CITY').subscribe((values) => this.cityValues.set(values));
     this.lookupService.getCodeList('TECHNOLOGY').subscribe((values) => this.technologyValues.set(values));
     this.lookupService.getCodeList('TECH_GROUP').subscribe((values) => this.technologyGroups.set(values));
     effect(() => {
@@ -150,9 +179,10 @@ export class JobFormPage {
       title: raw.title!.trim(),
       description: raw.description!.trim(),
       categoryId: raw.categoryId!,
-      location: raw.location?.trim() || null,
+      cityId: raw.workMode === 'REMOTE' ? (raw.cityId ?? null) : raw.cityId!,
       workMode: raw.workMode!,
       employmentType: raw.employmentType!,
+      experienceLevel: raw.experienceLevel!,
       salaryMin: raw.salaryMin ?? null,
       salaryMax: raw.salaryMax ?? null,
       openings: raw.openings!,
@@ -170,9 +200,10 @@ export class JobFormPage {
           title: job.title,
           categoryId: job.categoryId,
           description: job.description,
-          location: job.location ?? '',
+          cityId: job.cityId,
           workMode: job.workMode,
           employmentType: job.employmentType,
+          experienceLevel: job.experienceLevel,
           salaryMin: job.salaryMin,
           salaryMax: job.salaryMax,
           openings: job.openings,

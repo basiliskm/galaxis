@@ -22,11 +22,15 @@
 
           <dl class="row facts mt-4 mb-0">
             <dt class="col-sm-4">{{ 'job.location' | t }}</dt>
-            <dd class="col-sm-8">{{ job.location || '—' }}</dd>
+            <dd class="col-sm-8">{{ job.cityName ? (job.cityName | localName: job.cityNameEl) : '—' }}</dd>
             <dt class="col-sm-4">{{ 'job.workMode' | t }}</dt>
             <dd class="col-sm-8">{{ 'workMode.' + job.workMode | t }}</dd>
             <dt class="col-sm-4">{{ 'job.employment' | t }}</dt>
             <dd class="col-sm-8">{{ 'employment.' + job.employmentType | t }}</dd>
+            @if (job.experienceLevel) {
+              <dt class="col-sm-4">{{ 'job.experience' | t }}</dt>
+              <dd class="col-sm-8">{{ 'experience.' + job.experienceLevel | t }}</dd>
+            }
             @if (i18n.salary(job.salaryMin, job.salaryMax); as salary) {
               <dt class="col-sm-4">{{ 'job.salary' | t }}</dt>
               <dd class="col-sm-8">

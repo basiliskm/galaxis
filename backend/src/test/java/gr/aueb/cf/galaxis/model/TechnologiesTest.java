@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TechnologiesTest {
+    private static final CodeListValue ATHENS = new CodeListValue(CodeLists.CITY, "CITY_ATHENS", "Athens", 10);
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 11);
 
     private final CodeListValue languages = new CodeListValue(CodeLists.TECH_GROUP, "TG_LANGUAGE", "Languages", 10);
@@ -149,7 +150,7 @@ class TechnologiesTest {
                 new User("anna", "anna@acme.example", "x", "Anna", "R", Role.RECRUITER), acme, false);
         CodeListValue backend = new CodeListValue(CodeLists.JOB_CATEGORY, "CAT_BACKEND", "Backend", 10);
         JobPosting posting = JobPosting.create(anna, new JobPostingDetails("Java developer", "Spring Boot", backend,
-                "Athens", WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, 1, null));
+                ATHENS, WorkMode.HYBRID, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, null));
 
         posting.changeTechnologies(List.of(new TechnologySkill(kotlin, null), new TechnologySkill(java, 6)));
 

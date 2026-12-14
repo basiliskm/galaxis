@@ -14,7 +14,8 @@ export interface Company {
 export interface CompanyJob {
   uuid: string;
   title: string;
-  location: string | null;
+  cityName: string | null;
+  cityNameEl: string | null;
   workMode: WorkMode;
   employmentType: EmploymentType;
 }

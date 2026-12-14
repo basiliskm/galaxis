@@ -28,7 +28,7 @@ const PROFILE: CompanyProfile = {
   editable: false,
   manageRecruiters: false,
   logo: null,
-  openJobs: [{ uuid: 'j-1', title: 'Go Developer', location: 'Athens', workMode: 'REMOTE', employmentType: 'FULL_TIME' }],
+  openJobs: [{ uuid: 'j-1', title: 'Go Developer', cityName: 'Athens', cityNameEl: 'Αθήνα', workMode: 'REMOTE', employmentType: 'FULL_TIME' }],
 };
 
 describe('CompanyPage', () => {

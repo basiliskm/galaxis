@@ -73,18 +73,7 @@
                                        (picksChange)="form.controls.technologies.setValue($event)" />
               </div>
 
-              <div class="col-md-4">
-                <label class="form-label" for="location">
-                  {{ 'job.location' | t }} <span class="text-body-secondary small">({{ 'common.optional' | t }})</span>
-                </label>
-                <input id="location" class="form-control" formControlName="location"
-                       [class.is-invalid]="invalid('location')" />
-                @if (invalid('location')) {
-                  <div class="invalid-feedback">{{ 'validation.maxLength' | t: { max: limits.location } }}</div>
-                }
-              </div>
-
-              <div class="col-md-4">
+              <div class="col-md-6 col-xl-3">
                 <label class="form-label" for="workMode">{{ 'job.workMode' | t }}</label>
                 <select id="workMode" class="form-select" formControlName="workMode">
                   @for (mode of workModes; track mode) {
@@ -93,13 +82,46 @@
                 </select>
               </div>
 
-              <div class="col-md-4">
+              <div class="col-md-6 col-xl-3">
+                <label class="form-label" for="cityId">
+                  {{ 'job.city' | t }}
+                  @if (form.controls.workMode.value === 'REMOTE') {
+                    <span class="text-body-secondary small">({{ 'common.optional' | t }})</span>
+                  }
+                </label>
+                <select id="cityId" class="form-select" formControlName="cityId"
+                        [class.is-invalid]="form.hasError('cityRequired') && form.controls.cityId.touched">
+                  <option [ngValue]="null">{{ 'jobForm.pickCity' | t }}</option>
+                  @for (city of cities(); track city.id) {
+                    <option [ngValue]="city.id">{{ city.description | localName: city.descriptionEl }}</option>
+                  }
+                </select>
+                @if (form.hasError('cityRequired') && form.controls.cityId.touched) {
+                  <div class="invalid-feedback">{{ 'jobForm.cityRequired' | t }}</div>
+                }
+              </div>
+
+              <div class="col-md-6 col-xl-3">
                 <label class="form-label" for="employmentType">{{ 'job.employment' | t }}</label>
                 <select id="employmentType" class="form-select" formControlName="employmentType">
                   @for (type of employmentTypes; track type) {
                     <option [ngValue]="type">{{ 'employment.' + type | t }}</option>
                   }
                 </select>
+              </div>
+
+              <div class="col-md-6 col-xl-3">
+                <label class="form-label" for="experienceLevel">{{ 'job.experience' | t }}</label>
+                <select id="experienceLevel" class="form-select" formControlName="experienceLevel"
+                        [class.is-invalid]="invalid('experienceLevel')">
+                  <option [ngValue]="null" disabled>{{ 'jobForm.pickExperience' | t }}</option>
+                  @for (level of experienceLevels; track level) {
+                    <option [ngValue]="level">{{ 'experience.' + level | t }}</option>
+                  }
+                </select>
+                @if (invalid('experienceLevel')) {
+                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                }
               </div>
 
               <div class="col-md-4">

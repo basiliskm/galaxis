@@ -8,6 +8,7 @@ import gr.aueb.cf.galaxis.dto.JobPostingInsertDTO;
 import gr.aueb.cf.galaxis.dto.JobPostingReadOnlyDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.Application;
+import gr.aueb.cf.galaxis.model.ExperienceLevel;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
@@ -49,6 +50,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class JobPostingServiceTest {
+    private static final CodeListValue ATHENS = new CodeListValue(CodeLists.CITY, "CITY_ATHENS", "Athens", 10);
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-08T23:30:00Z"), ZoneId.of("Europe/Athens"));
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 9);
     private static final StoredFile CV = new StoredFile("cv.pdf", "application/pdf", 1_000, "x.pdf");
@@ -75,13 +77,13 @@ class JobPostingServiceTest {
     }
 
     private static JobPostingInsertDTO form(int openings, LocalDate deadline) {
-        return new JobPostingInsertDTO("Java developer", "Spring Boot", 1L, "Athens", WorkMode.HYBRID,
-                EmploymentType.FULL_TIME, 30_000, 40_000, openings, deadline, null);
+        return new JobPostingInsertDTO("Java developer", "Spring Boot", 1L, null, WorkMode.REMOTE,
+                EmploymentType.FULL_TIME, ExperienceLevel.MID, 30_000, 40_000, openings, deadline, null);
     }
 
     private JobPosting draft(int openings) throws Exception {
-        return JobPosting.create(anna, new JobPostingDetails("Java developer", "Spring Boot", backend, "Athens",
-                WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, openings, TODAY));
+        return JobPosting.create(anna, new JobPostingDetails("Java developer", "Spring Boot", backend, ATHENS,
+                WorkMode.HYBRID, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, openings, TODAY));
     }
 
     private JobPosting open(int openings) throws Exception {
@@ -128,7 +130,7 @@ class JobPostingServiceTest {
     void todayIsTheGreekDateNotTheServersUtcDate() throws Exception {
         LocalDate deadline = LocalDate.of(2026, 12, 8);
         JobPosting posting = JobPosting.create(anna, new JobPostingDetails("Java developer", "D", backend, null,
-                WorkMode.REMOTE, EmploymentType.FULL_TIME, null, null, 1, deadline));
+                WorkMode.REMOTE, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, deadline));
         posting.publish(anna, deadline);
         when(postingRepository.findOne(ArgumentMatchers.<Specification<JobPosting>>any()))
                 .thenReturn(Optional.of(posting));
@@ -150,7 +152,7 @@ class JobPostingServiceTest {
         when(postingRepository.findAll(ArgumentMatchers.<Specification<JobPosting>>any(), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(org.springframework.data.domain.Page.empty());
 
-        service.getJobs(new JobFilters(null, null, null, null, null, null, null, null, null),
+        service.getJobs(new JobFilters(null, null, null, null, null, null, null, null, null, null, null, null),
                 org.springframework.data.domain.PageRequest.of(0, 20), anna.getUser());
 
         verify(recruiterProfileRepository).findByUser(anna.getUser());

@@ -79,7 +79,7 @@ export class JobSearch {
     return {
       q: q.trim() || null,
       categoryId: picked.length ? picked : null,
-      location: where && where !== REMOTE ? this.whereLabel() || null : null,
+      cityId: where && where !== REMOTE ? where : null,
       workMode: where === REMOTE ? 'REMOTE' : null,
     };
   }

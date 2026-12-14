@@ -53,7 +53,7 @@
                   <a class="job" [routerLink]="auth.loggedIn() ? ['/jobs', job.uuid] : ['/login']">
                     <span class="job-title">{{ job.title }}</span>
                     <span class="job-meta">
-                      {{ job.location || '—' }} · {{ 'workMode.' + job.workMode | t }} · {{ 'employment.' + job.employmentType | t }}
+                      {{ job.cityName ? (job.cityName | localName: job.cityNameEl) : ('workMode.REMOTE' | t) }} · {{ 'workMode.' + job.workMode | t }} · {{ 'employment.' + job.employmentType | t }}
                     </span>
                   </a>
                 </li>

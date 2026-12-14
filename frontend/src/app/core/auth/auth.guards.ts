@@ -26,5 +26,5 @@ export const publishGuard: CanActivateFn = () => {
 };
 
 export const guestGuard: CanActivateFn = () => {
-  return !inject(AuthService).loggedIn() || inject(Router).createUrlTree(['/jobs']);
+  return !inject(AuthService).loggedIn() || inject(Router).createUrlTree(['/']);
 };

@@ -11,8 +11,11 @@ export class JobService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/jobs`;
 
-  getJobs(filters: JobFilters, page = 0, size = 12): Observable<Page<Job>> {
+  getJobs(filters: JobFilters, page = 0, size = 12, sort?: string): Observable<Page<Job>> {
     let params = new HttpParams().set('page', page).set('size', size);
+    if (sort) {
+      params = params.set('sort', sort);
+    }
     for (const [name, value] of Object.entries(filters)) {
       for (const one of [value].flat()) {
         if (one !== undefined && one !== null && one !== '' && one !== false) {

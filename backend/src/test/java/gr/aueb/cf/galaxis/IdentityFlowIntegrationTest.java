@@ -4,6 +4,7 @@ import com.jayway.jsonpath.JsonPath;
 import gr.aueb.cf.galaxis.authentication.AuthenticationService;
 import gr.aueb.cf.galaxis.authentication.JwtService;
 import gr.aueb.cf.galaxis.authentication.StandingUsers;
+import gr.aueb.cf.galaxis.core.StandingJobs;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.model.User;
 import io.jsonwebtoken.Claims;
@@ -73,6 +74,7 @@ class IdentityFlowIntegrationTest {
     @Autowired private JwtService jwtService;
     @Autowired private RecordingMailSender mailbox;
     @Autowired private StandingUsers standingUsers;
+    @Autowired private StandingJobs standingJobs;
 
     record Mail(List<String> to, String subject, String text, String html, boolean logo) {
         static Mail of(MimeMessage message) throws Exception {
@@ -239,6 +241,21 @@ class IdentityFlowIntegrationTest {
 
     private static String wrongCode(String right) {
         return right.equals("11111") ? "22222" : "11111";
+    }
+
+    @Test
+    void theDemoCompaniesHaveTheirOpenJobsOnlyOnce() throws Exception {
+        standingJobs.run(null);
+
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM job_postings p
+                JOIN companies c ON c.id = p.company_id JOIN code_list_values s ON s.id = p.status_id
+                WHERE s.ucode = 'JOB_OPEN'
+                  AND c.name IN ('Nebula Labs', 'Orbit Pay', 'Comet Health', 'Pulsar Games', 'Quasar Cloud')""",
+                Integer.class)).isEqualTo(20);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM recruiter_profiles WHERE is_hr = 1", Integer.class))
+                .isGreaterThanOrEqualTo(5);
+        login("orbitpay", StandingUsers.PASSWORD).andExpect(status().isOk());
     }
 
     @Test

@@ -624,8 +624,9 @@ class EmployerSignupIntegrationTest {
         return mockMvc.perform(post("/api/jobs").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"title": "Backend Developer", "description": "Java and Spring", "categoryId": %d,
-                         "location": "Athens", "workMode": "HYBRID", "employmentType": "FULL_TIME", "openings": 1}
-                        """.formatted(valueId("CAT_BACKEND"))));
+                         "cityId": %d, "workMode": "HYBRID", "employmentType": "FULL_TIME",
+                         "experienceLevel": "MID", "openings": 1}
+                        """.formatted(valueId("CAT_BACKEND"), valueId("CITY_ATHENS"))));
     }
 
     private ResultActions createRecruiter(String token, long companyId, String username) throws Exception {

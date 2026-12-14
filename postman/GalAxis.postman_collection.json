@@ -1134,14 +1134,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Java Developer {{run}}\",\n  \"description\": \"Spring Boot, JPA, MySQL.\",\n  \"categoryId\": {{categoryId}},\n  \"location\": \"Athens\",\n  \"workMode\": \"HYBRID\",\n  \"employmentType\": \"FULL_TIME\",\n  \"salaryMin\": 30000,\n  \"salaryMax\": 42000,\n  \"openings\": 1,\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 6\n    }\n  ]\n}",
+              "raw": "{\n  \"title\": \"Java Developer {{run}}\",\n  \"description\": \"Spring Boot, JPA, MySQL.\",\n  \"categoryId\": {{categoryId}},\n  \"cityId\": {{candidateCityId}},\n  \"workMode\": \"HYBRID\",\n  \"employmentType\": \"FULL_TIME\",\n  \"experienceLevel\": \"MID\",\n  \"salaryMin\": 30000,\n  \"salaryMax\": 42000,\n  \"openings\": 1,\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 6\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Up to 10 technologies; the level (1 to 10) is the lowest one the job accepts, or null for any level."
+            "description": "Up to 10 technologies; the level (1 to 10) is the lowest one the job accepts, or null for any level. cityId is a value of the list CITY, required unless the job is REMOTE."
           }
         },
         {
@@ -1380,6 +1380,73 @@
                 }
               ]
             }
+          }
+        },
+        {
+          "name": "Filter by city, experience and salary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"totalElements is 1\", () => pm.expect(body.totalElements).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?q={{run}}&cityId={{candidateCityId}}&experienceLevel=MID&experienceLevel=SENIOR&withSalary=true&sort=salaryMax,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{run}}"
+                },
+                {
+                  "key": "cityId",
+                  "value": "{{candidateCityId}}"
+                },
+                {
+                  "key": "experienceLevel",
+                  "value": "MID"
+                },
+                {
+                  "key": "experienceLevel",
+                  "value": "SENIOR"
+                },
+                {
+                  "key": "withSalary",
+                  "value": "true"
+                },
+                {
+                  "key": "sort",
+                  "value": "salaryMax,desc"
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Repeat categoryId, technologyId, companyId, sectorId, workMode, employmentType or experienceLevel for more: a job matches any of them. sort: createdAt, title, salaryMax or applicationDeadline."
           }
         },
         {
@@ -2098,7 +2165,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"x\",\n  \"description\": \"x\",\n  \"categoryId\": {{categoryId}},\n  \"workMode\": \"REMOTE\",\n  \"employmentType\": \"FULL_TIME\",\n  \"openings\": 1\n}",
+              "raw": "{\n  \"title\": \"x\",\n  \"description\": \"x\",\n  \"categoryId\": {{categoryId}},\n  \"workMode\": \"REMOTE\",\n  \"employmentType\": \"FULL_TIME\",\n  \"experienceLevel\": \"MID\",\n  \"openings\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3520,7 +3587,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Go Developer {{run}}\",\n  \"description\": \"Go, gRPC.\",\n  \"categoryId\": {{categoryId}},\n  \"workMode\": \"REMOTE\",\n  \"employmentType\": \"FULL_TIME\",\n  \"openings\": 1\n}",
+              "raw": "{\n  \"title\": \"Go Developer {{run}}\",\n  \"description\": \"Go, gRPC.\",\n  \"categoryId\": {{categoryId}},\n  \"workMode\": \"REMOTE\",\n  \"employmentType\": \"FULL_TIME\",\n  \"experienceLevel\": \"MID\",\n  \"openings\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -5,7 +5,7 @@ import { switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../core/http/api-error';
-import { TranslatePipe } from '../../core/i18n/i18n.pipes';
+import { LocalNamePipe, TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { CodeListValue } from '../../shared/interfaces/code-list';
 import { Company, CompanyProfile } from '../../shared/interfaces/company';
@@ -17,7 +17,7 @@ import { CompanyRecruiters } from './company-recruiters/company-recruiters';
 
 @Component({
   selector: 'app-company-page',
-  imports: [RouterLink, TranslatePipe, CompanyPlanet, TechnologyBadges, CompanyRecruiters],
+  imports: [RouterLink, TranslatePipe, LocalNamePipe, CompanyPlanet, TechnologyBadges, CompanyRecruiters],
   templateUrl: './company.html',
   styleUrl: './company.css',
 })

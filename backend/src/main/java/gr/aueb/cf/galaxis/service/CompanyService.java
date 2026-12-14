@@ -148,7 +148,7 @@ public class CompanyService implements ICompanyService {
 
     private CompanyProfileDTO profile(Company company, boolean editable, User viewer) {
         List<JobPosting> jobs = postingRepository.findAll(
-                JobSpecification.hasStatus(JobPostingStatus.OPEN).and(JobSpecification.ofCompany(company.getId())),
+                JobSpecification.hasStatus(JobPostingStatus.OPEN).and(JobSpecification.ofCompany(List.of(company.getId()))),
                 PageRequest.of(0, MAX_JOBS_SHOWN, Sort.by(Sort.Direction.DESC, "id"))).getContent();
         return mapper.mapToCompanyProfileDTO(company, editable, canManageRecruiters(company, viewer), jobs);
     }

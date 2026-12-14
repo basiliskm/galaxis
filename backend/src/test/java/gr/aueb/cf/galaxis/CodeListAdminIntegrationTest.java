@@ -71,7 +71,7 @@ class CodeListAdminIntegrationTest {
 
         List<String> codes = JsonPath.read(body, "$[*].code");
         List<String> editable = JsonPath.read(body, "$[?(@.editable == true)].code");
-        assertThat(codes).hasSize(15).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "COMPANY_SIZE",
+        assertThat(codes).hasSize(16).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "COMPANY_SIZE", "EXPERIENCE_LEVEL",
                 "SECTOR", "TECH_GROUP", "TECHNOLOGY").doesNotContain("SKILL_LEVEL", "APPROVAL_STATUS");
         assertThat(editable).containsExactly("CITY", "COMPANY_SIZE", "EMPLOYMENT_STATUS", "JOB_CATEGORY", "SECTOR",
                 "TECH_GROUP", "TECHNOLOGY");
@@ -118,10 +118,10 @@ class CodeListAdminIntegrationTest {
 
     @Test
     void aGreekNameGetsALatinCode() throws Exception {
-        long id = idOf(mockMvc.perform(addValue("CITY", "Βόλος"))
+        long id = idOf(mockMvc.perform(addValue("CITY", "Τρίκαλα"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.ucode").value("CITY_VOLOS"))
-                .andExpect(jsonPath("$.description").value("Βόλος")));
+                .andExpect(jsonPath("$.ucode").value("CITY_TRIKALA"))
+                .andExpect(jsonPath("$.description").value("Τρίκαλα")));
         jdbc.update("DELETE FROM code_list_values WHERE id = ?", id);
     }
 

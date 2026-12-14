@@ -10,6 +10,7 @@ import gr.aueb.cf.galaxis.dto.JobPostingReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.dto.UserSummaryDTO;
 import gr.aueb.cf.galaxis.model.JobPosting;
+import gr.aueb.cf.galaxis.model.ExperienceLevel;
 import gr.aueb.cf.galaxis.model.WorkMode;
 import gr.aueb.cf.galaxis.service.IJobPostingService;
 import org.junit.jupiter.api.Test;
@@ -53,14 +54,14 @@ class JobPostingRestControllerTest {
     private static final UUID JOB = UUID.fromString("0b3c3a8e-0000-4000-8000-000000000001");
 
     private static final JobPostingReadOnlyDTO JAVA = new JobPostingReadOnlyDTO(
-            JOB.toString(), "Java developer", "Spring Boot and MySQL", 1L, "Acme", 1L, "Backend", "Backend", "Athens",
-            "HYBRID", "FULL_TIME", 30_000, 40_000, 2, LocalDate.of(2027, 1, 31), "OPEN", true, false,
+            JOB.toString(), "Java developer", "Spring Boot and MySQL", 1L, "Acme", null, 1L, "Backend", "Backend", 2L, "Athens",
+            "Αθήνα", "HYBRID", "FULL_TIME", "MID", 30_000, 40_000, 2, LocalDate.of(2027, 1, 31), "OPEN", true, false,
             new UserSummaryDTO("8f6c1c1e-0000-4000-8000-000000000001", "Anna Recruiter"),
             Instant.parse("2026-12-08T10:00:00Z"), List.of(), null);
 
     private static final String VALID_JOB = """
             {"title": "Java developer", "description": "Spring Boot and MySQL", "categoryId": 1,
-             "location": "Athens", "workMode": "HYBRID", "employmentType": "FULL_TIME",
+             "cityId": 2, "workMode": "HYBRID", "employmentType": "FULL_TIME", "experienceLevel": "MID",
              "salaryMin": 30000, "salaryMax": 40000, "openings": 2, "applicationDeadline": "2027-01-31"}
             """;
 
@@ -70,6 +71,8 @@ class JobPostingRestControllerTest {
 
         mockMvc.perform(get("/api/jobs")
                         .param("q", "java").param("categoryId", "1").param("categoryId", "4").param("workMode", "REMOTE")
+                        .param("workMode", "HYBRID").param("experienceLevel", "SENIOR").param("cityId", "7")
+                        .param("sectorId", "9").param("withSalary", "true").param("sort", "salaryMax,desc")
                         .param("mine", "true").param("page", "0").param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].title").value("Java developer"))
@@ -82,7 +85,12 @@ class JobPostingRestControllerTest {
         verify(jobPostingService).getJobs(filters.capture(), pageable.capture(), any());
         assertThat(filters.getValue().q()).isEqualTo("java");
         assertThat(filters.getValue().categoryId()).containsExactly(1L, 4L);
-        assertThat(filters.getValue().workMode()).isEqualTo(WorkMode.REMOTE);
+        assertThat(filters.getValue().workMode()).containsExactly(WorkMode.REMOTE, WorkMode.HYBRID);
+        assertThat(filters.getValue().experienceLevel()).containsExactly(ExperienceLevel.SENIOR);
+        assertThat(filters.getValue().cityId()).isEqualTo(7L);
+        assertThat(filters.getValue().sectorId()).containsExactly(9L);
+        assertThat(filters.getValue().withSalary()).isTrue();
+        assertThat(pageable.getValue().getSort().getOrderFor("salaryMax")).isNotNull();
         assertThat(filters.getValue().mine()).isTrue();
         assertThat(pageable.getValue().getPageSize()).isEqualTo(5);
     }

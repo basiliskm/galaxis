@@ -28,13 +28,16 @@ import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
 import gr.aueb.cf.galaxis.specification.JobSpecification;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -55,7 +58,7 @@ public class JobPostingService implements IJobPostingService {
         LocalDate today = today();
         Company company = companyOf(viewer);
         return PageDTO.of(postingRepository
-                .findAll(JobSpecification.build(filters, viewer, company), pageable)
+                .findAll(JobSpecification.build(filters, viewer, company), sortable(pageable))
                 .map(posting -> mapper.mapToJobPostingReadOnlyDTO(posting, today, company)));
     }
 
@@ -174,8 +177,24 @@ public class JobPostingService implements IJobPostingService {
 
     private JobPostingDetails toDetails(JobPostingInsertDTO dto) throws EntityInvalidArgumentException {
         CodeListValue category = codeListService.requireActiveValue(dto.categoryId(), CodeLists.JOB_CATEGORY, "Category");
-        return new JobPostingDetails(dto.title(), dto.description(), category, dto.location(), dto.workMode(),
-                dto.employmentType(), dto.salaryMin(), dto.salaryMax(), dto.openings(), dto.applicationDeadline());
+        CodeListValue city = dto.cityId() == null ? null
+                : codeListService.requireActiveValue(dto.cityId(), CodeLists.CITY, "City");
+        return new JobPostingDetails(dto.title(), dto.description(), category, city, dto.workMode(),
+                dto.employmentType(), dto.experienceLevel(), dto.salaryMin(), dto.salaryMax(), dto.openings(), dto.applicationDeadline());
+    }
+
+    // Η σελίδα ταξινομεί μόνο με αυτά τα πεδία. Αγγελίες χωρίς μισθό ή προθεσμία πάνε στο τέλος, και στο
+    // τέλος της ταξινόμησης μπαίνει το id, ώστε μια αγγελία να μην εμφανίζεται σε δύο σελίδες.
+    private static final Set<String> SORTABLE = Set.of("createdAt", "title", "salaryMax", "applicationDeadline");
+
+    public static Pageable sortable(Pageable pageable) {
+        List<Sort.Order> orders = pageable.getSort().stream()
+                .filter(order -> SORTABLE.contains(order.getProperty()))
+                .map(Sort.Order::nullsLast)
+                .toList();
+        Sort sort = (orders.isEmpty() ? Sort.by(Sort.Direction.DESC, "createdAt") : Sort.by(orders))
+                .and(Sort.by(Sort.Direction.DESC, "id"));
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 
     private LocalDate today() {

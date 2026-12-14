@@ -67,7 +67,7 @@ describe('route guards', () => {
 
   it('keeps logged-in users away from login and register', () => {
     setUp('CANDIDATE');
-    expect(serialize(run(guestGuard, '/login'))).toBe('/jobs');
+    expect(serialize(run(guestGuard, '/login'))).toBe('/');
 
     setUp(null);
     expect(run(guestGuard, '/login')).toBe(true);

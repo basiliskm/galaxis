@@ -4,6 +4,7 @@ import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotAuthorizedException;
 import gr.aueb.cf.galaxis.model.converter.EmploymentTypeConverter;
+import gr.aueb.cf.galaxis.model.converter.ExperienceLevelConverter;
 import gr.aueb.cf.galaxis.model.converter.JobPostingStatusConverter;
 import gr.aueb.cf.galaxis.model.converter.WorkModeConverter;
 import jakarta.persistence.CascadeType;
@@ -71,8 +72,10 @@ public class JobPosting extends AbstractEntity {
     @JoinColumn(name = "author_id", nullable = false, updatable = false)
     private User author;
 
-    @Column(length = 100)
-    private String location;
+    // Κενή μόνο σε αγγελία εξ αποστάσεως.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "city_id")
+    private CodeListValue city;
 
     @Convert(converter = WorkModeConverter.class)
     @Column(name = "work_mode_id", nullable = false)
@@ -81,6 +84,11 @@ public class JobPosting extends AbstractEntity {
     @Convert(converter = EmploymentTypeConverter.class)
     @Column(name = "employment_type_id", nullable = false)
     private EmploymentType employmentType;
+
+    // Κενό μόνο σε αγγελίες πριν το V25· κάθε νέα αγγελία και κάθε αλλαγή το ζητά.
+    @Convert(converter = ExperienceLevelConverter.class)
+    @Column(name = "experience_level_id")
+    private ExperienceLevel experienceLevel;
 
     @Column(name = "salary_min")
     private Integer salaryMin;
@@ -246,8 +254,15 @@ public class JobPosting extends AbstractEntity {
         if (details.category() == null || !details.category().belongsTo(CodeLists.JOB_CATEGORY)) {
             throw new EntityInvalidArgumentException(CODE, "A category is required");
         }
-        if (details.workMode() == null || details.employmentType() == null) {
-            throw new EntityInvalidArgumentException(CODE, "Work mode and employment type are required");
+        if (details.workMode() == null || details.employmentType() == null || details.experienceLevel() == null) {
+            throw new EntityInvalidArgumentException(CODE, "Work mode, employment type and experience level are required");
+        }
+        if (details.city() != null && !details.city().belongsTo(CodeLists.CITY)) {
+            throw new EntityInvalidArgumentException(CODE, "The city must be a value of the list CITY");
+        }
+        // Στο γραφείο ή υβριδικά, ο υποψήφιος πρέπει να ξέρει πού· εξ αποστάσεως η πόλη είναι προαιρετική.
+        if (details.city() == null && details.workMode() != WorkMode.REMOTE) {
+            throw new EntityInvalidArgumentException(CODE, "A city is required unless the job is remote");
         }
         if (details.openings() < 1) {
             throw new EntityInvalidArgumentException(CODE, "A job posting needs at least one opening");
@@ -261,9 +276,10 @@ public class JobPosting extends AbstractEntity {
         this.title = details.title().strip();
         this.description = details.description().strip();
         this.category = details.category();
-        this.location = details.location() == null || details.location().isBlank() ? null : details.location().strip();
+        this.city = details.city();
         this.workMode = details.workMode();
         this.employmentType = details.employmentType();
+        this.experienceLevel = details.experienceLevel();
         this.salaryMin = details.salaryMin();
         this.salaryMax = details.salaryMax();
         this.openings = details.openings();

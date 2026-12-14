@@ -6,6 +6,7 @@ import gr.aueb.cf.galaxis.core.JpaAuditingConfig;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.Application;
+import gr.aueb.cf.galaxis.model.ExperienceLevel;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
 import gr.aueb.cf.galaxis.model.CodeListValue;
 import gr.aueb.cf.galaxis.model.CodeLists;
@@ -114,7 +115,7 @@ class ConcurrentOfferTest {
             recruiterProfileRepository.save(new RecruiterProfile(nikos, acme, false));
 
             posting = JobPosting.create(annaProfile, new JobPostingDetails("Java developer", "Spring Boot", backend,
-                    "Athens", WorkMode.HYBRID, EmploymentType.FULL_TIME, null, null, 1, null));
+                    codeListValueRepository.findByUcode("CITY_ATHENS").orElseThrow(), WorkMode.HYBRID, EmploymentType.FULL_TIME, ExperienceLevel.MID, null, null, 1, null));
             posting.publish(annaProfile, LocalDate.now());
             postingRepository.save(posting);
 

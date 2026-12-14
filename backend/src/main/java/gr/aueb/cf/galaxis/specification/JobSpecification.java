@@ -3,7 +3,9 @@ package gr.aueb.cf.galaxis.specification;
 import gr.aueb.cf.galaxis.core.filters.JobFilters;
 import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.Company;
+import gr.aueb.cf.galaxis.model.CompanySector;
 import gr.aueb.cf.galaxis.model.EmploymentType;
+import gr.aueb.cf.galaxis.model.ExperienceLevel;
 import gr.aueb.cf.galaxis.model.JobPosting;
 import gr.aueb.cf.galaxis.model.JobPostingTechnology;
 import gr.aueb.cf.galaxis.model.JobPostingStatus;
@@ -32,9 +34,12 @@ public final class JobSpecification {
                 inCategory(filters.categoryId()),
                 usesAnyTechnology(filters.technologyId()),
                 ofCompany(filters.companyId()),
+                inSector(filters.sectorId()),
                 hasWorkMode(filters.workMode()),
                 hasEmploymentType(filters.employmentType()),
-                locationContains(filters.location()),
+                hasExperienceLevel(filters.experienceLevel()),
+                inCity(filters.cityId()),
+                Boolean.TRUE.equals(filters.withSalary()) ? withSalary() : ANY,
                 hasStatus(filters.status()),
                 Boolean.TRUE.equals(filters.mine()) ? mine(viewer, viewerCompany) : ANY
         );
@@ -85,10 +90,26 @@ public final class JobSpecification {
                 cb.like(cb.lower(root.get("company").get("name")), pattern, '\\'));
     }
 
-    public static Specification<JobPosting> locationContains(String location) {
-        if (location == null || location.isBlank()) return ANY;
-        String pattern = "%" + escapeLike(location.strip().toLowerCase()) + "%";
-        return (root, query, cb) -> cb.like(cb.lower(root.get("location")), pattern, '\\');
+    public static Specification<JobPosting> inCity(Long cityId) {
+        return cityId == null ? ANY : (root, query, cb) -> cb.equal(root.get("city").get("id"), cityId);
+    }
+
+    // Με μισθό = έχει τουλάχιστον ένα από τα δύο όρια.
+    public static Specification<JobPosting> withSalary() {
+        return (root, query, cb) -> cb.or(cb.isNotNull(root.get("salaryMin")), cb.isNotNull(root.get("salaryMax")));
+    }
+
+    // Αρκεί ένας από τους κλάδους της εταιρείας. Υποερώτημα, για να μη βγαίνει η αγγελία δύο φορές.
+    public static Specification<JobPosting> inSector(List<Long> sectorIds) {
+        if (sectorIds == null || sectorIds.isEmpty()) return ANY;
+        return (root, query, cb) -> {
+            Subquery<Long> sector = query.subquery(Long.class);
+            Root<CompanySector> row = sector.from(CompanySector.class);
+            sector.select(row.get("id")).where(
+                    cb.equal(row.get("company"), root.get("company")),
+                    row.get("sector").get("id").in(sectorIds));
+            return cb.exists(sector);
+        };
     }
 
     public static Specification<JobPosting> inCategory(List<Long> categoryIds) {
@@ -109,17 +130,21 @@ public final class JobSpecification {
         };
     }
 
-    public static Specification<JobPosting> ofCompany(Long companyId) {
-        return companyId == null ? ANY
-                : (root, query, cb) -> cb.equal(root.get("company").get("id"), companyId);
+    public static Specification<JobPosting> ofCompany(List<Long> companyIds) {
+        return companyIds == null || companyIds.isEmpty() ? ANY
+                : (root, query, cb) -> root.get("company").get("id").in(companyIds);
     }
 
-    public static Specification<JobPosting> hasWorkMode(WorkMode workMode) {
-        return workMode == null ? ANY : (root, query, cb) -> cb.equal(root.get("workMode"), workMode);
+    public static Specification<JobPosting> hasWorkMode(List<WorkMode> workModes) {
+        return workModes == null || workModes.isEmpty() ? ANY : (root, query, cb) -> root.get("workMode").in(workModes);
     }
 
-    public static Specification<JobPosting> hasEmploymentType(EmploymentType type) {
-        return type == null ? ANY : (root, query, cb) -> cb.equal(root.get("employmentType"), type);
+    public static Specification<JobPosting> hasEmploymentType(List<EmploymentType> types) {
+        return types == null || types.isEmpty() ? ANY : (root, query, cb) -> root.get("employmentType").in(types);
+    }
+
+    public static Specification<JobPosting> hasExperienceLevel(List<ExperienceLevel> levels) {
+        return levels == null || levels.isEmpty() ? ANY : (root, query, cb) -> root.get("experienceLevel").in(levels);
     }
 
     public static Specification<JobPosting> hasStatus(JobPostingStatus status) {

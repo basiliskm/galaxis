@@ -105,6 +105,6 @@ describe('Login', () => {
 
     const second = render(() => of({}), { returnUrl: '//evil.example' });
     second.submit('maria@example.com', 'secret');
-    expect(second.navigate).toHaveBeenCalledWith('/jobs');
+    expect(second.navigate).toHaveBeenCalledWith('/');
   });
 });

@@ -1,6 +1,7 @@
 package gr.aueb.cf.galaxis.dto;
 
 import gr.aueb.cf.galaxis.model.EmploymentType;
+import gr.aueb.cf.galaxis.model.ExperienceLevel;
 import gr.aueb.cf.galaxis.model.WorkMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -24,14 +25,17 @@ public record JobPostingInsertDTO(
         @NotNull
         Long categoryId,
 
-        @Size(max = 100)
-        String location,
+        // Υποχρεωτική εκτός αν η αγγελία είναι εξ αποστάσεως (ο έλεγχος στο JobPosting).
+        Long cityId,
 
         @NotNull
         WorkMode workMode,
 
         @NotNull
         EmploymentType employmentType,
+
+        @NotNull
+        ExperienceLevel experienceLevel,
 
         @PositiveOrZero
         Integer salaryMin,
