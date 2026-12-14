@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
-import { imageUrl } from '../../shared/images';
+import { profilePicture } from '../../shared/avatars';
 
 @Component({
   selector: 'app-account-menu',
@@ -22,7 +22,10 @@ export class AccountMenu {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly open = signal(false);
-  protected readonly avatar = computed(() => imageUrl(this.auth.user()?.avatar));
+  protected readonly avatar = computed(() => {
+    const user = this.auth.user();
+    return user ? profilePicture(user) : null;
+  });
   protected readonly initials = computed(() => {
     const user = this.auth.user();
     return user ? (user.firstname.charAt(0) + user.lastname.charAt(0)).toLocaleUpperCase() : '';

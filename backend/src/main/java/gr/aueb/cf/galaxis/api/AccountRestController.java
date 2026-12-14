@@ -112,18 +112,20 @@ public class AccountRestController {
         return ResponseEntity.ok(authenticationService.changeEmail(viewer, dto, ClientInfo.of(request)));
     }
 
-    @Operation(summary = "Upload a profile picture",
+    @Operation(summary = "Upload a profile picture (not for a candidate, who has the app's astronaut)",
             description = "PNG, JPEG or WebP, at most 2 MB; the type is checked from the file's first bytes. "
                     + "The answer's avatar is the file name under GET /api/images/{name}.",
             responses = {
             @ApiResponse(responseCode = "200", description = "The account with the new picture"),
             @ApiResponse(responseCode = "400", description = "Not an image, or too large",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+            @ApiResponse(responseCode = "409", description = "A candidate cannot change their picture",
                     content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     @PutMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<UserReadOnlyDTO> changeAvatar(@RequestPart("file") MultipartFile file,
                                                         @AuthenticationPrincipal User viewer)
-            throws EntityNotFoundException, EntityInvalidArgumentException {
+            throws EntityNotFoundException, EntityInvalidArgumentException, EntityInvalidStateException {
         return ResponseEntity.ok(accountService.changeAvatar(viewer, file));
     }
 

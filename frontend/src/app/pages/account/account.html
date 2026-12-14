@@ -2,14 +2,30 @@
 
 @if (user(); as me) {
   <div class="row g-4">
-    <div class="col-lg-7">
-      <section class="card h-100" aria-labelledby="account-details">
+    <div class="col-lg-7 d-flex flex-column gap-4">
+      @if (candidate()) {
+        <section class="card" aria-labelledby="account-cv">
+          <div class="card-body p-4">
+            <h2 id="account-cv" class="h5 mb-3">{{ 'cv.title' | t }}</h2>
+            <app-cv-upload [fileName]="me.cvFileName ?? null" [sizeBytes]="me.cvSizeBytes ?? null"
+                           [busy]="busy() === 'cv'" [error]="error('cv')"
+                           (chosen)="uploadCv($event)" (removed)="removeCv()" (download)="downloadCv()" />
+            @if (done() === 'cv') {
+              <div class="gx-text-success small mt-2" role="status">{{ 'cv.saved' | t }}</div>
+            }
+          </div>
+        </section>
+      }
+      <section class="card flex-grow-1" aria-labelledby="account-details">
         <div class="card-body p-4">
           <h2 id="account-details" class="h5 mb-4">{{ 'account.details' | t }}</h2>
 
-          <app-image-upload class="d-block mb-4" label="account.photo" [image]="me.avatar ?? null" [initial]="initials()"
-                            [busy]="busy() === 'avatar'" [error]="error('avatar')"
-                            (chosen)="uploadAvatar($event)" (removed)="removeAvatar()" />
+          <!-- Ο υποψήφιος έχει τον αστροναύτη του (μόνο στη μπάρα): εδώ δεν υπάρχει φωτογραφία. -->
+          @if (!candidate()) {
+            <app-image-upload class="d-block mb-4" label="account.photo" [image]="me.avatar ?? null" [initial]="initials()"
+                              [busy]="busy() === 'avatar'" [error]="error('avatar')"
+                              (chosen)="uploadAvatar($event)" (removed)="removeAvatar()" />
+          }
 
           <form [formGroup]="profile" (ngSubmit)="saveProfile()" novalidate>
             <div class="row g-3">
@@ -96,19 +112,6 @@
     </div>
 
     <div class="col-lg-5 d-flex flex-column gap-4">
-      @if (candidate()) {
-        <section class="card" aria-labelledby="account-cv">
-          <div class="card-body p-4">
-            <h2 id="account-cv" class="h5 mb-3">{{ 'cv.title' | t }}</h2>
-            <app-cv-upload [fileName]="me.cvFileName ?? null" [sizeBytes]="me.cvSizeBytes ?? null"
-                           [busy]="busy() === 'cv'" [error]="error('cv')"
-                           (chosen)="uploadCv($event)" (removed)="removeCv()" (download)="downloadCv()" />
-            @if (done() === 'cv') {
-              <div class="gx-text-success small mt-2" role="status">{{ 'cv.saved' | t }}</div>
-            }
-          </div>
-        </section>
-      }
       <section class="card" aria-labelledby="account-email">
         <div class="card-body p-4">
           <h2 id="account-email" class="h5 mb-3">{{ 'register.email' | t }}</h2>

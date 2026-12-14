@@ -35,21 +35,31 @@ describe('AccountMenu', () => {
 
   afterEach(() => document.body.querySelectorAll('app-account-menu').forEach((node) => node.remove()));
 
-  it('shows the initials, the name and both roles, closed', () => {
+  it('shows only the initials and the caret, closed, and names the user for screen readers', () => {
     const { host } = render(MARIA);
     const toggle = host.querySelector<HTMLButtonElement>('.account-toggle')!;
 
-    expect(toggle.querySelector('.avatar')?.textContent?.trim()).toBe('MP');
-    expect(toggle.textContent).toContain('Maria Papadopoulou');
-    expect(toggle.textContent).toContain('Employer');
-    expect(toggle.textContent).toContain('Administrator');
+    expect(toggle.textContent?.trim()).toBe('MP');
+    expect(toggle.querySelector('.caret')).not.toBeNull();
+    expect(toggle.getAttribute('aria-label')).toBe('Account: Maria Papadopoulou');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(host.querySelector('.account-list')).toBeNull();
   });
 
+  it('shows the name and both roles at the top of the open menu', () => {
+    const { host, click } = render(MARIA);
+    click(host.querySelector<HTMLElement>('.account-toggle')!);
+
+    const who = host.querySelector('.account-list .who')!.textContent!;
+    expect(who).toContain('Maria Papadopoulou');
+    expect(who).toContain('Employer');
+    expect(who).toContain('Administrator');
+  });
+
   it('calls a recruiter who is not the Head of HR a recruiter, not an employer', () => {
-    const { host } = render({ ...MARIA, admin: false, company: { id: 1, name: 'Acme', hr: false } });
-    const role = host.querySelector('.account-toggle .role')!.textContent!;
+    const { host, click } = render({ ...MARIA, admin: false, company: { id: 1, name: 'Acme', hr: false } });
+    click(host.querySelector<HTMLElement>('.account-toggle')!);
+    const role = host.querySelector('.account-list .role')!.textContent!;
 
     expect(role).toContain('Recruiter');
     expect(role).not.toContain('Employer');
@@ -59,6 +69,12 @@ describe('AccountMenu', () => {
     const { host } = render({ ...MARIA, avatar: 'a.png' });
 
     expect(host.querySelector('.avatar img')?.getAttribute('src')).toContain('/images/a.png');
+  });
+
+  it('shows the astronaut of a candidate instead of initials or a photo', () => {
+    const { host } = render({ ...MARIA, type: 'CANDIDATE', company: null, avatar: 'old.png' });
+
+    expect(host.querySelector('.avatar img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
   });
 
   it('opens on click with my account and log out, and closes with Escape', () => {

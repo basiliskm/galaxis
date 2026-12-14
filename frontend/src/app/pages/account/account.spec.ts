@@ -69,6 +69,17 @@ describe('AccountPage', () => {
     expect(element.querySelector('app-category-choice')).toBeTruthy();
   });
 
+  it('puts the CV first and no photo for a candidate, and the photo for the others', () => {
+    const candidate = render(STEF).element;
+    const sections = Array.from(candidate.querySelectorAll('section')).map((section) => section.getAttribute('aria-labelledby'));
+    expect(sections.slice(0, 2)).toEqual(['account-cv', 'account-details']);
+    expect(candidate.querySelector('app-image-upload')).toBeNull();
+
+    const recruiter = render({ ...STEF, type: 'RECRUITER' }).element;
+    expect(recruiter.querySelector('app-image-upload')).toBeTruthy();
+    expect(recruiter.querySelector('#account-cv')).toBeNull();
+  });
+
   it('saves the details, and an employer only the name', () => {
     const candidate = render(STEF);
     candidate.page.profile.controls.firstname.setValue(' Stefania ');

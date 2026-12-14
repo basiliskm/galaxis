@@ -13,6 +13,11 @@
               [attr.title]="'image.formats' | t" [attr.aria-label]="(url() ? 'image.change' : 'image.upload') | t">
         <span class="material-symbols-outlined">upload</span>{{ (url() ? 'image.change' : 'image.upload') | t }}
       </button>
+      @if (kind() === 'avatar') {
+        <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="busy()" (click)="pickAvatar()">
+          <span class="material-symbols-outlined">face</span>{{ 'avatar.open' | t }}
+        </button>
+      }
       @if (url()) {
         <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="remove()">
           <span class="material-symbols-outlined">delete</span>{{ 'image.remove' | t }}

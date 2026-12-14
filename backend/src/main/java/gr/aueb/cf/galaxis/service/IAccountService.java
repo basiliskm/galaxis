@@ -10,7 +10,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface IAccountService {
 
-    UserReadOnlyDTO changeAvatar(User viewer, MultipartFile file) throws EntityNotFoundException, EntityInvalidArgumentException;
+    UserReadOnlyDTO changeAvatar(User viewer, MultipartFile file)
+            throws EntityNotFoundException, EntityInvalidArgumentException, EntityInvalidStateException;
 
     UserReadOnlyDTO removeAvatar(User viewer) throws EntityNotFoundException;
 

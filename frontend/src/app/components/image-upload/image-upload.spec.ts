@@ -1,23 +1,28 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 
 import { I18nService } from '../../core/i18n/i18n.service';
+import { AvatarPicker } from '../avatar-picker/avatar-picker';
 import { ImageUpload } from './image-upload';
 
 describe('ImageUpload', () => {
-  function render(image: string | null = null) {
+  function render(image: string | null = null, kind: 'avatar' | 'logo' = 'logo') {
+    const open = vi.fn(() => ({ closed: of(undefined) }));
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ imports: [ImageUpload] });
+    TestBed.configureTestingModule({ imports: [ImageUpload], providers: [{ provide: Dialog, useValue: { open } }] });
     TestBed.inject(I18nService).setLang('en');
     const fixture = TestBed.createComponent(ImageUpload);
     fixture.componentRef.setInput('label', 'companyForm.logo');
     fixture.componentRef.setInput('image', image);
     fixture.componentRef.setInput('initial', 'O');
+    fixture.componentRef.setInput('kind', kind);
     fixture.detectChanges();
     const chosen = vi.fn();
     const removed = vi.fn();
     fixture.componentInstance.chosen.subscribe(chosen);
     fixture.componentInstance.removed.subscribe(removed);
-    return { fixture, element: fixture.nativeElement as HTMLElement, chosen, removed };
+    return { fixture, element: fixture.nativeElement as HTMLElement, chosen, removed, open };
   }
 
   function choose(element: HTMLElement, file: File) {
@@ -32,6 +37,17 @@ describe('ImageUpload', () => {
     expect(element.querySelector('.initial')?.textContent).toBe('O');
     expect(element.querySelector('button')?.textContent).toContain('Upload');
     expect(element.querySelectorAll('button')).toHaveLength(1);
+  });
+
+  it('offers the ready-made avatars only for a profile picture', () => {
+    const { element, open, chosen } = render(null, 'avatar');
+    const buttons = Array.from(element.querySelectorAll('button'));
+
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['uploadUpload', 'faceAvatar']);
+    buttons[1].click();
+    expect(open).toHaveBeenCalledWith(AvatarPicker, expect.objectContaining({ ariaLabelledBy: 'avatar-picker-title' }));
+    // ακύρωση: τίποτα δεν ανεβαίνει
+    expect(chosen).not.toHaveBeenCalled();
   });
 
   it('shows the image with change and remove', () => {

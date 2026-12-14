@@ -40,10 +40,15 @@ public class AccountService implements IAccountService {
     private final Clock clock;
 
     @Override
-    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class })
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class,
+            EntityInvalidStateException.class })
     public UserReadOnlyDTO changeAvatar(User viewer, MultipartFile file)
-            throws EntityNotFoundException, EntityInvalidArgumentException {
+            throws EntityNotFoundException, EntityInvalidArgumentException, EntityInvalidStateException {
         User user = me(viewer);
+        // Ο υποψήφιος έχει τον αστροναύτη που του δίνει η εφαρμογή· ο έλεγχος πριν γραφτεί το αρχείο.
+        if (user.getType() == Role.CANDIDATE) {
+            throw new EntityInvalidStateException("Avatar", "A candidate's picture is the astronaut the app gives them");
+        }
         user.changeAvatar(uploadedFiles.replaceImage(user.getAvatarPath(), file, "Avatar"));
         log.info("Avatar changed for {}", user.getUuid());
         return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));

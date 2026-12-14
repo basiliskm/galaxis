@@ -7,7 +7,8 @@
       aria-haspopup="menu"
       [attr.aria-expanded]="open()"
       aria-controls="account-list"
-      [attr.title]="'nav.account' | t"
+      [attr.title]="user.firstname + ' ' + user.lastname"
+      [attr.aria-label]="('nav.account' | t) + ': ' + user.firstname + ' ' + user.lastname"
       (click)="toggle()"
       (keydown)="onButtonKey($event)"
     >
@@ -18,17 +19,19 @@
           {{ initials() }}
         }
       </span>
-      <span class="who text-end lh-sm d-none d-sm-block">
-        <span class="d-block">{{ user.firstname }} {{ user.lastname }}</span>
-        <span class="d-block role">
-          {{ roleKey() | t }}@if (user.type && user.admin) { · {{ 'role.ADMIN' | t }} }
-        </span>
-      </span>
       <svg class="caret" [class.up]="open()" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
     </button>
 
     @if (open()) {
       <ul id="account-list" class="dropdown-menu show account-list" role="menu" [attr.aria-label]="'nav.account' | t">
+        <!-- Το όνομα και ο ρόλος, που δεν χωρούν πια στη μπάρα. -->
+        <li role="none" class="who px-3 pt-1 pb-2 lh-sm">
+          <span class="d-block fw-semibold">{{ user.firstname }} {{ user.lastname }}</span>
+          <span class="d-block role small">
+            {{ roleKey() | t }}@if (user.type && user.admin) { · {{ 'role.ADMIN' | t }} }
+          </span>
+        </li>
+        <li role="none"><hr class="dropdown-divider mt-0" /></li>
         <li role="none">
           <a #item class="dropdown-item d-flex align-items-center gap-2" role="menuitem" routerLink="/account"
              (click)="close(false)" (keydown)="onItemKey($event, 0)">

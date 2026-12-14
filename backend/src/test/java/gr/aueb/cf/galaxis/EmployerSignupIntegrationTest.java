@@ -420,6 +420,15 @@ class EmployerSignupIntegrationTest {
         upload("/api/account/avatar", null, PNG, "me.png").andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void aCandidateKeepsTheAstronautOfTheApp() throws Exception {
+        String candidate = "Bearer " + token("stef", StandingUsers.PASSWORD);
+
+        upload("/api/account/avatar", candidate, PNG, "me.png")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("AvatarInvalidState"));
+    }
+
     // ο λογαριασμός μου: στοιχεία, κωδικός πρόσβασης, email
 
     @Test

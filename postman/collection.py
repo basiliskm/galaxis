@@ -322,6 +322,8 @@ FOLDERS = [
         step('The employer removes it', 'DELETE', '/api/account/avatar', auth=EMPLOYER, check={'avatar': None}),
         step('Only a candidate keeps a CV', 'PUT', '/api/account/cv', auth=EMPLOYER, form={'file': 'sample-cv.pdf'},
              expect=403),
+        step('A candidate keeps the astronaut of the app', 'PUT', '/api/account/avatar', auth=CANDIDATE,
+             form={'file': 'sample-logo.png'}, expect=409, code='AvatarInvalidState'),
         step('Another company\'s employer cannot edit it', 'PUT', '/api/companies/{{employerCompanyId}}', auth=RECRUITER,
              expect=403, code='CompanyNotAuthorized',
              body={'name': 'Orbit {{run}}', 'sectorIds': [], 'officeCityIds': [], 'technologyIds': []}),

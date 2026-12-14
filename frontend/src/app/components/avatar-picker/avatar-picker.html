@@ -1,0 +1,21 @@
+<div class="card shadow">
+  <div class="card-body p-4">
+    <h2 id="avatar-picker-title" class="h5 mb-1">{{ 'avatar.title' | t }}</h2>
+    <p class="text-body-secondary small mb-3">{{ 'avatar.hint' | t }}</p>
+
+    <div class="avatar-grid" role="radiogroup" aria-labelledby="avatar-picker-title">
+      @for (avatar of avatars; track avatar.look.id; let i = $index) {
+        <button type="button" class="avatar-option" role="radio" [attr.aria-checked]="selected() === avatar.look"
+                [attr.aria-label]="'avatar.option' | t: { number: i + 1 }" [class.selected]="selected() === avatar.look"
+                (click)="select(avatar.look)" (dblclick)="choose(avatar.look)">
+          <img [src]="avatar.url" alt="" width="72" height="72" />
+        </button>
+      }
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end mt-4">
+      <button type="button" class="btn btn-outline-secondary" (click)="cancel()">{{ 'common.cancel' | t }}</button>
+      <button type="button" class="btn btn-gx" [disabled]="!selected()" (click)="choose()">{{ 'avatar.choose' | t }}</button>
+    </div>
+  </div>
+</div>
