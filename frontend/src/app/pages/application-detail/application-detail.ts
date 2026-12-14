@@ -16,6 +16,7 @@ import { matchingIds } from '../../shared/interfaces/technology';
 import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
 import { Loader } from '../../components/loader/loader';
 import { Busy } from '../../shared/busy';
+import { githubUrl } from '../../shared/github';
 
 const DESTRUCTIVE: ApplicationAction[] = ['REJECT', 'WITHDRAW', 'DECLINE_OFFER'];
 
@@ -58,6 +59,8 @@ export class ApplicationDetailPage {
     return app ? matchingIds(app.postingTechnologies, app.candidateTechnologies) : [];
   });
   private readonly error = signal<unknown>(null);
+  readonly githubUrl = githubUrl;
+
   cityName(value: CodeListValue): string {
     return this.i18n.name(value);
   }

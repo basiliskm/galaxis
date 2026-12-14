@@ -58,6 +58,9 @@ public class UserDetail extends AbstractEntity {
     @Column(name = "cv_storage_path", length = 500)
     private String cvStoragePath;
 
+    @Column(name = "github_username", length = 39)
+    private String githubUsername;
+
     @Convert(converter = AccountStatusConverter.class)
     @Column(name = "active_id", nullable = false)
     private AccountStatus accountStatus;
@@ -85,6 +88,10 @@ public class UserDetail extends AbstractEntity {
         this.cvFileName = cv == null ? null : cv.fileName();
         this.cvSizeBytes = cv == null ? null : cv.sizeBytes();
         this.cvStoragePath = cv == null ? null : cv.storagePath();
+    }
+
+    void changeGithubUsername(String githubUsername) {
+        this.githubUsername = githubUsername;
     }
 
     void changeProfile(CodeListValue employmentStatus) {

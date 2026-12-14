@@ -22,6 +22,7 @@ import { MAX_CANDIDATE_TECHNOLOGIES, TechnologyPick, candidateTechnologies, toPi
 import { LookupService } from '../../shared/services/lookup.service';
 import { PASSWORD_PATTERN, passwordsMatch } from '../../shared/password';
 import { saveFile } from '../../shared/cv';
+import { githubUsername, githubValue, toGithubUsername } from '../../shared/github';
 import { Busy } from '../../shared/busy';
 
 const MAX_CATEGORIES = 3;
@@ -75,7 +76,9 @@ export class AccountPage {
     birthDate: ['', [Validators.required, adultBirthDate]],
     cityId: [null as number | null, Validators.required],
     technologies: this.fb.control<TechnologyPick[]>([], candidateTechnologies),
+    githubUsername: ['', githubUsername],
   });
+  readonly githubMax = 100;
 
   readonly emailForm = this.fb.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
@@ -102,7 +105,7 @@ export class AccountPage {
       this.email.setValue(user.email);
     }
     if (!this.candidate()) {
-      for (const name of ['birthDate', 'cityId', 'technologies'] as const) {
+      for (const name of ['birthDate', 'cityId', 'technologies', 'githubUsername'] as const) {
         this.profile.controls[name].disable();
       }
       return;
@@ -132,6 +135,7 @@ export class AccountPage {
             birthDate: current.birthDate ?? '',
             cityId: cities.find((value) => value.ucode === current.city)?.id ?? null,
             technologies: toPicks(current.technologies),
+            githubUsername: current.githubUsername ?? '',
           });
         }
       },
@@ -189,6 +193,12 @@ export class AccountPage {
     });
   }
 
+  tidyGithub(): void {
+    const control = this.profile.controls.githubUsername;
+    const username = toGithubUsername(control.value);
+    if (username !== control.value) control.setValue(username);
+  }
+
   saveProfile(): void {
     const value = this.profile.getRawValue();
     const statusMissing = this.candidate() && value.employmentStatusId === null;
@@ -206,6 +216,7 @@ export class AccountPage {
         birthDate: this.candidate() ? value.birthDate : null,
         cityId: this.candidate() ? value.cityId : null,
         technologies: this.candidate() ? value.technologies : [],
+        githubUsername: this.candidate() ? githubValue(value.githubUsername) : null,
       })
       .subscribe({
         next: () => this.finish('profile'),

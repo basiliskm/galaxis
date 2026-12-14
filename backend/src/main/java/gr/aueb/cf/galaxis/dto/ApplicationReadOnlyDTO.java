@@ -12,6 +12,7 @@ public record ApplicationReadOnlyDTO(
         String companyName,
         UserSummaryDTO candidate,
         String candidateEmail,
+        String candidateGithub,
         CodeListValueDTO candidateCity,
         List<TechnologySkillDTO> candidateTechnologies,
         List<TechnologySkillDTO> postingTechnologies,

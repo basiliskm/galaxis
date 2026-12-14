@@ -47,6 +47,10 @@ public record CandidateRegisterDTO(
         @NotEmpty @Size(max = 20)
         List<@NotNull @Valid TechnologySkillInsertDTO> technologies,
 
+        @Size(max = GitHubRule.MAX_LENGTH)
+        @Pattern(regexp = GitHubRule.REGEX, message = GitHubRule.MESSAGE)
+        String githubUsername,
+
         @Size(max = 100)
         String verificationToken,
 

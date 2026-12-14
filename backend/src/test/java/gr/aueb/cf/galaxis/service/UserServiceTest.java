@@ -112,7 +112,7 @@ class UserServiceTest {
     private static CandidateRegisterDTO candidate(String username, String email, LocalDate birthDate,
                                                   List<TechnologySkillInsertDTO> technologies) {
         return new CandidateRegisterDTO(username, email, "Secret#123", "Secret#123", "Maria", "Papadopoulou",
-                1L, List.of(2L, 2L), birthDate, 3L, technologies, "token", null, "el");
+                1L, List.of(2L, 2L), birthDate, 3L, technologies, null, "token", null, "el");
     }
 
     private static TechnologySkillInsertDTO skill(Long id, Integer level) {
@@ -121,7 +121,7 @@ class UserServiceTest {
 
     private static CandidateSignupDTO signup(String username, String email) {
         return new CandidateSignupDTO(username, email, "Maria", "Papadopoulou", 1L, List.of(2L), BORN, 3L,
-                List.of(skill(4L, 3)), "el");
+                List.of(skill(4L, 3)), null, "el");
     }
 
     private static RecruiterInsertDTO recruiter(Long companyId) {

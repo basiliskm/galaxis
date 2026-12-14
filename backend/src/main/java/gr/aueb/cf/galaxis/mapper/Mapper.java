@@ -64,7 +64,8 @@ public class Mapper {
                 mapToUserCompanyDTO(user.getRecruiterProfile()),
                 FileStorageService.imageName(user.getAvatarPath()),
                 user.getCv() == null ? null : user.getCv().fileName(),
-                user.getCv() == null ? null : user.getCv().sizeBytes());
+                user.getCv() == null ? null : user.getCv().sizeBytes(),
+                user.getGithubUsername());
     }
 
     public UserCompanyDTO mapToUserCompanyDTO(RecruiterProfile profile) {
@@ -194,6 +195,7 @@ public class Mapper {
                 application.getCompany().getName(),
                 mapToUserSummaryDTO(application.getCandidate()),
                 application.getCandidate().getEmail(),
+                application.getCandidate().getGithubUsername(),
                 application.getCandidate().getCity() == null ? null
                         : mapToCodeListValueDTO(application.getCandidate().getCity()),
                 application.getCandidate().getTechnologies().stream().map(this::mapToTechnologySkillDTO).toList(),

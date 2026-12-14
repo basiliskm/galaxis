@@ -24,6 +24,10 @@
           @if (app.candidateCity; as city) {
             <span class="text-body-secondary"> · {{ cityName(city) }}</span>
           }
+          @if (app.candidateGithub; as github) {
+            <span class="text-body-secondary"> · </span>
+            <a class="candidate-github" [href]="githubUrl(github)" target="_blank" rel="noopener noreferrer">github.com/{{ github }}</a>
+          }
         </div>
         @if (app.candidateTechnologies.length) {
           <div class="mt-2">

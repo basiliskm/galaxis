@@ -21,6 +21,8 @@ public record UserReadOnlyDTO(
         String avatar,
         // Το βιογραφικό του λογαριασμού (μόνο υποψήφιοι)· κενά όταν δεν υπάρχει.
         String cvFileName,
-        Long cvSizeBytes
+        Long cvSizeBytes,
+        // Μόνο υποψήφιοι· ο σύνδεσμος είναι https://github.com/<githubUsername>.
+        String githubUsername
 ) {
 }

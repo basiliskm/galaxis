@@ -182,6 +182,20 @@ public class User extends AbstractEntity implements UserDetails {
         details.changeCv(cv);
     }
 
+    /** Το username του λογαριασμού GitHub, ή null. */
+    public String getGithubUsername() {
+        return details == null ? null : details.getGithubUsername();
+    }
+
+    // Όπως το βιογραφικό, μέρος του προφίλ του developer: μόνο ο υποψήφιος. Κενό = κανένας λογαριασμός.
+    public void changeGithubUsername(String githubUsername) {
+        String username = githubUsername == null || githubUsername.isBlank() ? null : githubUsername.strip();
+        if (username != null && getType() != Role.CANDIDATE) {
+            throw new IllegalStateException("Only a candidate gives a GitHub account");
+        }
+        details.changeGithubUsername(username);
+    }
+
     public CodeListValue getEmploymentStatus() {
         return details == null ? null : details.getEmploymentStatus();
     }

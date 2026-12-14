@@ -474,6 +474,7 @@ export const en = {
   'register.companyTaken': 'This name belongs to a company with another tax number.',
   'validation.vat': 'A valid tax number has 9 digits.',
   'validation.url': 'With http:// or https://',
+  'validation.github': 'A GitHub username, or the link to your GitHub profile',
   'login.registeredEmployer': 'You are signed up as the Head of HR of your company. Log in to publish jobs and add recruiters.',
   'error.VatNumberInvalidArgument': 'This tax number is not accepted; contact an administrator.',
   'error.CityInvalidArgument': 'Choose a city from the list.',

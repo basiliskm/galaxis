@@ -63,7 +63,7 @@ describe('AccountPage', () => {
 
     expect(page.profile.getRawValue()).toEqual({
       firstname: 'Stef', lastname: 'Pappa', employmentStatusId: 2, jobCategoryIds: [12],
-      birthDate: '1990-05-01', cityId: 31, technologies: [{ technologyId: 91, level: 6 }],
+      birthDate: '1990-05-01', cityId: 31, technologies: [{ technologyId: 91, level: 6 }], githubUsername: '',
     });
     expect((element.querySelector('#username') as HTMLInputElement).disabled).toBe(true);
     expect(element.querySelector('app-category-choice')).toBeTruthy();
@@ -86,7 +86,7 @@ describe('AccountPage', () => {
     candidate.page.saveProfile();
     expect(candidate.auth.updateAccount).toHaveBeenCalledWith({
       firstname: 'Stefania', lastname: 'Pappa', employmentStatusId: 2, jobCategoryIds: [12],
-      birthDate: '1990-05-01', cityId: 31, technologies: [{ technologyId: 91, level: 6 }],
+      birthDate: '1990-05-01', cityId: 31, technologies: [{ technologyId: 91, level: 6 }], githubUsername: null,
     });
     candidate.fixture.detectChanges();
     expect(candidate.element.querySelector('[role="status"]')?.textContent).toContain('Saved');
@@ -96,8 +96,29 @@ describe('AccountPage', () => {
     employer.page.saveProfile();
     expect(employer.auth.updateAccount).toHaveBeenCalledWith({
       firstname: 'Stef', lastname: 'Pappa', employmentStatusId: null, jobCategoryIds: [],
-      birthDate: null, cityId: null, technologies: [],
+      birthDate: null, cityId: null, technologies: [], githubUsername: null,
     });
+    expect(employer.element.querySelector('#githubUsername')).toBeNull();
+  });
+
+  it('shows the GitHub account of a candidate and saves a pasted link as the username', () => {
+    const { page, element, auth } = render({ ...STEF, githubUsername: 'stef-p' });
+    const input = element.querySelector<HTMLInputElement>('#githubUsername')!;
+    expect(input.value).toBe('stef-p');
+
+    input.value = 'https://github.com/stefania';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+    page.saveProfile();
+    expect(auth.updateAccount).toHaveBeenCalledWith(expect.objectContaining({ githubUsername: 'stefania' }));
+
+    page.profile.controls.githubUsername.setValue('');
+    page.saveProfile();
+    expect(auth.updateAccount).toHaveBeenLastCalledWith(expect.objectContaining({ githubUsername: null }));
+
+    page.profile.controls.githubUsername.setValue('not a username');
+    page.saveProfile();
+    expect(auth.updateAccount).toHaveBeenCalledTimes(2);
   });
 
   it('does not save a candidate without specialties', () => {

@@ -71,7 +71,7 @@ public class OAuthLoginService {
                 // Νέο εισιτήριο: αυτό του URL δεν ξαναπιάνει.
                 String identityToken = tickets.issueSignup(profile);
                 yield new OAuthResultDTO(null, new OAuthSignupDTO(identityToken, profile.provider().registrationId(),
-                        profile.email(), profile.firstname(), profile.lastname()));
+                        profile.email(), profile.firstname(), profile.lastname(), profile.githubUsername()));
             }
         };
     }

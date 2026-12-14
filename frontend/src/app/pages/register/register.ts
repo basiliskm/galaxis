@@ -15,6 +15,7 @@ import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MessageKey } from '../../core/i18n/messages.en';
 import { adultBirthDate, birthDateBounds } from '../../shared/birth-date';
+import { githubUsername, githubValue, toGithubUsername } from '../../shared/github';
 import { CodeListValue } from '../../shared/interfaces/code-list';
 import {
   MAX_CANDIDATE_TECHNOLOGIES,
@@ -39,6 +40,7 @@ type DetailsField =
   | 'jobCategoryIds'
   | 'birthDate'
   | 'technologies'
+  | 'githubUsername'
   | 'companyName'
   | 'vatNumber'
   | 'cityId'
@@ -47,7 +49,7 @@ type DetailsField =
 export type AccountKind = 'candidate' | 'employer';
 
 // Η πόλη ζητείται και από τους δύο: του υποψηφίου είναι το σπίτι του, του εργοδότη η έδρα.
-const CANDIDATE_FIELDS: DetailsField[] = ['employmentStatusId', 'jobCategoryIds', 'birthDate', 'technologies'];
+const CANDIDATE_FIELDS: DetailsField[] = ['employmentStatusId', 'jobCategoryIds', 'birthDate', 'technologies', 'githubUsername'];
 const EMPLOYER_FIELDS: DetailsField[] = ['companyName', 'vatNumber', 'website'];
 
 const MAX_CATEGORIES = 3;
@@ -96,6 +98,7 @@ export class Register implements OnInit {
     jobCategoryIds: [[] as number[], [Validators.required, Validators.maxLength(MAX_CATEGORIES)]],
     birthDate: ['', [Validators.required, adultBirthDate]],
     technologies: this.fb.control<TechnologyPick[]>([], candidateTechnologies),
+    githubUsername: ['', githubUsername],
     companyName: ['', [Validators.required, Validators.maxLength(150)]],
     vatNumber: ['', [Validators.required, Validators.pattern(VAT_PATTERN), validVat]],
     cityId: [null as number | null, Validators.required],
@@ -133,6 +136,8 @@ export class Register implements OnInit {
   readonly technologyGroups = signal<CodeListValue[]>([]);
   readonly maxTechnologies = MAX_CANDIDATE_TECHNOLOGIES;
   readonly birthBounds = birthDateBounds();
+  // Το URL επικολλάται ολόκληρο: το όριο του username μπαίνει μόνο στον έλεγχο, όχι στο πεδίο.
+  readonly githubMax = 100;
   readonly maxCategories = MAX_CATEGORIES;
   readonly categoryOptions = computed<CategoryOption[]>(() =>
     this.jobCategories().map((value) => ({ id: value.id, label: this.label(value), icon: value.icon })),
@@ -150,6 +155,7 @@ export class Register implements OnInit {
         email: identity.email,
         firstname: identity.firstname ?? '',
         lastname: identity.lastname ?? '',
+        githubUsername: identity.githubUsername ?? '',
       });
       this.form.controls.email.disable();
     }
@@ -312,14 +318,21 @@ export class Register implements OnInit {
     return control.hasError('level') ? 'technology.levelRequired' : 'technology.required';
   }
 
+  // Ένα επικολλημένο https://github.com/... γίνεται σκέτο username μόλις φύγει ο κέρσορας.
+  tidyGithub(): void {
+    const control = this.form.controls.githubUsername;
+    const username = toGithubUsername(control.value);
+    if (username !== control.value) control.setValue(username);
+  }
+
   invalid(name: DetailsField): boolean {
     const control = this.form.controls[name];
     return control.touched && control.invalid;
   }
 
   private details() {
-    const { username, firstname, lastname, email, employmentStatusId, jobCategoryIds, birthDate, cityId, technologies } =
-      this.form.getRawValue();
+    const { username, firstname, lastname, email, employmentStatusId, jobCategoryIds, birthDate, cityId, technologies,
+      githubUsername } = this.form.getRawValue();
     return {
       username,
       firstname,
@@ -330,6 +343,7 @@ export class Register implements OnInit {
       birthDate,
       cityId: cityId!,
       technologies,
+      githubUsername: githubValue(githubUsername),
     };
   }
 

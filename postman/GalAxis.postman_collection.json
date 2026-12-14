@@ -4734,7 +4734,8 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
-                  "pm.test(\"technologies.0.level is 9\", () => pm.expect(body.technologies[0].level).to.eql(9));"
+                  "pm.test(\"technologies.0.level is 9\", () => pm.expect(body.technologies[0].level).to.eql(9));",
+                  "pm.test(\"githubUsername is maria-galaxis\", () => pm.expect(body.githubUsername).to.eql(\"maria-galaxis\"));"
                 ]
               }
             }
@@ -4769,14 +4770,69 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 9\n    },\n    {\n      \"technologyId\": {{otherTechnologyId}},\n      \"level\": 3\n    }\n  ]\n}",
+              "raw": "{\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 9\n    },\n    {\n      \"technologyId\": {{otherTechnologyId}},\n      \"level\": 3\n    }\n  ],\n  \"githubUsername\": \"maria-galaxis\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "A candidate sends the date of birth, the city and the technologies with every change."
+            "description": "A candidate sends the date of birth, the city and the technologies with every change. The GitHub account is optional: only the username, and the company sees https://github.com/<username> in every application. Empty removes it."
+          }
+        },
+        {
+          "name": "A GitHub username, not a link",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code VALIDATION_ERROR\", () => pm.expect(body.code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Maria\",\n  \"lastname\": \"Candidate\",\n  \"employmentStatusId\": {{employmentStatusId}},\n  \"jobCategoryIds\": [\n    {{categoryId}}\n  ],\n  \"birthDate\": \"1990-05-01\",\n  \"cityId\": {{candidateCityId}},\n  \"technologies\": [\n    {\n      \"technologyId\": {{technologyId}},\n      \"level\": 9\n    }\n  ],\n  \"githubUsername\": \"https://github.com/maria-galaxis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The screens turn a pasted link into the username before they send it."
           }
         },
         {

@@ -29,7 +29,7 @@ class OAuthPiecesTest {
     @Test
     void googleGivesTheSubjectTheNamesAndTheEmailOnlyWhenItIsVerified() {
         assertThat(ProviderProfile.of(IdentityProvider.GOOGLE, google(true)))
-                .isEqualTo(new ProviderProfile(IdentityProvider.GOOGLE, "1234", "ada@gmail.com", "Ada", "Lovelace"));
+                .isEqualTo(new ProviderProfile(IdentityProvider.GOOGLE, "1234", "ada@gmail.com", "Ada", "Lovelace", null));
         assertThat(ProviderProfile.of(IdentityProvider.GOOGLE, google(false)).email()).isNull();
     }
 
@@ -39,13 +39,18 @@ class OAuthPiecesTest {
                 ProviderProfile.GITHUB_VERIFIED_EMAIL, "mona@github.com"));
         assertThat(ProviderProfile.of(IdentityProvider.GITHUB,
                 new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, attributes, "id")))
-                .isEqualTo(new ProviderProfile(IdentityProvider.GITHUB, "42", "mona@github.com", "Mona Lisa", "Octocat"));
+                .isEqualTo(new ProviderProfile(IdentityProvider.GITHUB, "42", "mona@github.com", "Mona Lisa", "Octocat", "octocat"));
 
         attributes.remove("name");
         attributes.remove(ProviderProfile.GITHUB_VERIFIED_EMAIL);
         assertThat(ProviderProfile.of(IdentityProvider.GITHUB,
                 new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, attributes, "id")))
-                .isEqualTo(new ProviderProfile(IdentityProvider.GITHUB, "42", null, "octocat", null));
+                .isEqualTo(new ProviderProfile(IdentityProvider.GITHUB, "42", null, "octocat", null, "octocat"));
+
+        // Ό,τι δεν είναι username του GitHub δεν προτείνεται στη φόρμα.
+        attributes.put("login", "-not-a-login-");
+        assertThat(ProviderProfile.of(IdentityProvider.GITHUB,
+                new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, attributes, "id")).githubUsername()).isNull();
     }
 
     @Test
@@ -88,7 +93,7 @@ class OAuthPiecesTest {
     void aSignupTicketStaysForRetriesAndTurnsIntoALoginAfterTheSignup() {
         MovingClock clock = new MovingClock();
         OAuthTickets tickets = new OAuthTickets(clock);
-        ProviderProfile profile = new ProviderProfile(IdentityProvider.GITHUB, "42", "mona@github.com", "Mona", null);
+        ProviderProfile profile = new ProviderProfile(IdentityProvider.GITHUB, "42", "mona@github.com", "Mona", null, "mona");
 
         String token = tickets.issueSignup(profile);
         assertThat(tickets.signup(token)).get().extracting(OAuthTickets.Signup::profile).isEqualTo(profile);

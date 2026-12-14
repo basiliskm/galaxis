@@ -23,6 +23,8 @@ export interface User {
   // Το βιογραφικό του λογαριασμού (μόνο υποψήφιοι)· το προτείνει η αίτηση.
   cvFileName?: string | null;
   cvSizeBytes?: number | null;
+  // Μόνο υποψήφιοι: https://github.com/<githubUsername>.
+  githubUsername?: string | null;
 }
 
 export interface AccountUpdate {
@@ -33,6 +35,7 @@ export interface AccountUpdate {
   birthDate: string | null;
   cityId: number | null;
   technologies: TechnologyPick[];
+  githubUsername: string | null;
 }
 
 export interface UserCompany {
@@ -63,6 +66,7 @@ export interface SignupRequest {
   birthDate: string;
   cityId: number;
   technologies: TechnologyPick[];
+  githubUsername?: string | null;
   language: 'el' | 'en';
 }
 
@@ -100,6 +104,8 @@ export interface OAuthSignup {
   email: string;
   firstname?: string | null;
   lastname?: string | null;
+  // Μόνο μέσω GitHub: προτείνεται για το πεδίο GitHub της φόρμας.
+  githubUsername?: string | null;
 }
 
 // Ένα από τα δύο: login (γνωστός χρήστης) ή signup (νέος).

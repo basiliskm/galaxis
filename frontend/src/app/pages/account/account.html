@@ -68,7 +68,7 @@
                   </select>
                   <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
                 </div>
-                <div class="col-12">
+                <div class="col-md-6">
                   <label class="form-label" for="employmentStatusId">{{ 'register.employmentStatus' | t }}</label>
                   <select id="employmentStatusId" class="form-select" formControlName="employmentStatusId"
                           [class.is-invalid]="profile.controls.employmentStatusId.touched && profile.controls.employmentStatusId.value === null">
@@ -78,6 +78,16 @@
                     }
                   </select>
                   <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="githubUsername">GitHub <span class="text-body-secondary small">({{ 'common.optional' | t }})</span></label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text">github.com/</span>
+                    <input id="githubUsername" class="form-control" formControlName="githubUsername" autocomplete="off"
+                           spellcheck="false" [attr.maxlength]="githubMax" (blur)="tidyGithub()"
+                           [class.is-invalid]="invalid(profile.controls.githubUsername)" />
+                    <div class="invalid-feedback">{{ 'validation.github' | t }}</div>
+                  </div>
                 </div>
               }
             </div>

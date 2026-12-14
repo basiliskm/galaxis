@@ -68,6 +68,7 @@ export interface ApplicationDetail {
   companyName: string;
   candidate: UserSummary;
   candidateEmail: string;
+  candidateGithub?: string | null;
   candidateCity: CodeListValue | null;
   candidateTechnologies: TechnologySkill[];
   postingTechnologies: TechnologySkill[];

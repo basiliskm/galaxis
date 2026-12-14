@@ -103,6 +103,7 @@ public class UserService implements IUserService {
         user.changeProfile(lists.employmentStatus(), lists.jobCategories());
         user.changePersonalDetails(dto.birthDate(), lists.city());
         user.changeTechnologies(lists.technologies());
+        user.changeGithubUsername(dto.githubUsername());
         if (cv != null && !cv.isEmpty()) {
             // Πρώτα όλοι οι έλεγχοι και ο κωδικός· το αρχείο γράφεται τελευταίο, και σβήνεται αν δεν περάσει το commit.
             try {

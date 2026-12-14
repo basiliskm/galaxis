@@ -39,7 +39,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.security.jwt-expiration=600000",
         "app.admin.email=",
         "app.admin.password=",
-        "app.storage.upload-dir=build/test-uploads"
+        "app.storage.upload-dir=build/test-uploads",
+        // Χωρίς κλειδιά, όποιο κι αν είναι το .env του υπολογιστή (το διαβάζει και το test).
+        "app.oauth.google.client-id=",
+        "app.oauth.google.client-secret=",
+        "app.oauth.github.client-id=",
+        "app.oauth.github.client-secret="
 })
 class OAuthLoginIntegrationTest {
     @Container
@@ -96,7 +101,7 @@ class OAuthLoginIntegrationTest {
         String username = unique("ada");
         String email = username + "@gmail.com";
         String subject = "google-" + username;
-        String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Ada", "Lovelace"))
+        String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Ada", "Lovelace", null))
                 .orElseThrow();
 
         String signup = exchange(ticket).andExpect(status().isOk())
@@ -104,6 +109,7 @@ class OAuthLoginIntegrationTest {
                 .andExpect(jsonPath("$.signup.provider").value("google"))
                 .andExpect(jsonPath("$.signup.email").value(email))
                 .andExpect(jsonPath("$.signup.firstname").value("Ada"))
+                .andExpect(jsonPath("$.signup.githubUsername").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
         String identityToken = JsonPath.read(signup, "$.signup.identityToken");
         // Το εισιτήριο του URL δεν ξαναπιάνει.
@@ -125,7 +131,7 @@ class OAuthLoginIntegrationTest {
         exchange(identityToken).andExpect(status().isBadRequest());
 
         // Από εδώ και πέρα ο ίδιος λογαριασμός Google μπαίνει κατευθείαν.
-        String again = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Ada", "Lovelace"))
+        String again = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Ada", "Lovelace", null))
                 .orElseThrow();
         exchange(again).andExpect(status().isOk()).andExpect(jsonPath("$.login.user.username").value(username.toLowerCase()));
         assertThat(jdbc.queryForObject("SELECT last_login IS NOT NULL FROM user_identities WHERE subject = ?",
@@ -136,7 +142,7 @@ class OAuthLoginIntegrationTest {
     void aVerifiedEmailThatIsAlreadyRegisteredLinksTheAccountOnItsOwn() throws Exception {
         String subject = "github-" + unique("basil");
         String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GITHUB, subject, "basiliskm@example.com",
-                "Basil", null)).orElseThrow();
+                "Basil", null, "basiliskm")).orElseThrow();
 
         exchange(ticket).andExpect(status().isOk())
                 .andExpect(jsonPath("$.login.user.username").value("basiliskm"));
@@ -147,8 +153,18 @@ class OAuthLoginIntegrationTest {
     }
 
     @Test
+    void aSignupThroughGitHubSuggestsItsUsernameForTheGitHubField() throws Exception {
+        String username = unique("mona");
+        String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GITHUB, "github-" + username,
+                username + "@github.com", "Mona", null, "mona-" + username)).orElseThrow();
+        exchange(ticket).andExpect(status().isOk())
+                .andExpect(jsonPath("$.signup.provider").value("github"))
+                .andExpect(jsonPath("$.signup.githubUsername").value("mona-" + username));
+    }
+
+    @Test
     void withoutAVerifiedEmailNobodyIsLoggedIn() {
-        assertThat(oauth.resolve(new ProviderProfile(IdentityProvider.GITHUB, unique("gh"), null, "No", "Email")))
+        assertThat(oauth.resolve(new ProviderProfile(IdentityProvider.GITHUB, unique("gh"), null, "No", "Email", null)))
                 .isEmpty();
     }
 

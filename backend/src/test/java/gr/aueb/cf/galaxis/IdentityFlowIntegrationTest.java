@@ -50,6 +50,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -249,6 +250,68 @@ class IdentityFlowIntegrationTest {
 
     private static byte[] pdf(String text) {
         return ("%PDF-1.7\n" + text + "\n%%EOF").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+    }
+
+    @Test
+    void theGithubAccountOfTheSignupChangesInTheAccountAndShowsToTheCompany() throws Exception {
+        standingJobs.run(null);
+        String username = unique("gh");
+        String email = username + "@example.com";
+        String id = verificationId(requestSignupCode(username, email).andExpect(status().isAccepted()));
+        String body = """
+                {"username": "%s", "email": "%s", "password": "%s", "confirmPassword": "%s", "firstname": "Maria",
+                 "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryIds": [%d], "verificationToken": "%s",
+                 %s, "githubUsername": "%s", "language": "el"}
+                """;
+        // Λάθος username του GitHub: 400 πριν από οτιδήποτε.
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(username, email, PASSWORD, PASSWORD, valueId("EMP_FULL_TIME"),
+                                valueId("CAT_BACKEND"), "x", personalDetails(), "https://github.com/maria")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.githubUsername").exists());
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(username, email, PASSWORD, PASSWORD, valueId("EMP_FULL_TIME"),
+                                valueId("CAT_BACKEND"), verifiedToken(id, email), personalDetails(), "Maria-P")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.githubUsername").value("Maria-P"));
+        String token = "Bearer " + tokenOf(login(username, PASSWORD).andExpect(status().isOk()));
+
+        // Η εταιρεία βλέπει τον λογαριασμό GitHub στην αίτηση.
+        String job = jdbc.queryForObject("""
+                SELECT BIN_TO_UUID(p.uuid) FROM job_postings p JOIN companies c ON c.id = p.company_id
+                WHERE c.name = 'Orbit Pay' ORDER BY p.id LIMIT 1""", String.class);
+        String application = JsonPath.read(mockMvc.perform(multipart("/api/jobs/" + job + "/applications")
+                        .file(new MockMultipartFile("cv", "cv.pdf", "application/pdf", pdf("gh")))
+                        .header("Authorization", token))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.uuid");
+        String employer = "Bearer " + tokenOf(login("orbitpay", StandingUsers.PASSWORD).andExpect(status().isOk()));
+        mockMvc.perform(get("/api/applications/" + application).header("Authorization", employer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.candidateGithub").value("Maria-P"));
+
+        // Από τον λογαριασμό: άλλο username, λάθος μορφή → 400, κενό → σβήνεται.
+        String account = """
+                {"firstname": "Maria", "lastname": "Papadopoulou", "employmentStatusId": %d, "jobCategoryIds": [%d],
+                 %s, "githubUsername": "%s"}""";
+        mockMvc.perform(put("/api/account").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content(account.formatted(valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"), personalDetails(), "maria-dev")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.githubUsername").value("maria-dev"));
+        mockMvc.perform(put("/api/account").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content(account.formatted(valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"), personalDetails(), "maria--dev")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.githubUsername").exists());
+        mockMvc.perform(put("/api/account").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content(account.formatted(valueId("EMP_FULL_TIME"), valueId("CAT_BACKEND"), personalDetails(), "")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.githubUsername").doesNotExist());
+
+        // Και η βάση αρνείται ό,τι δεν είναι username του GitHub.
+        assertThatThrownBy(() -> jdbc.update("""
+                UPDATE user_details d JOIN user_credentials c ON c.user_id = d.user_id
+                SET d.github_username = '-bad' WHERE c.username = ?""", username.toLowerCase()))
+                .hasMessageContaining("ck_user_details_github");
     }
 
     @Test

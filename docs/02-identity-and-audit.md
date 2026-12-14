@@ -959,3 +959,43 @@ admin, λάθος ΑΦΜ και πόλη), το `company-recruiters.spec` και
 - Frontend: `oauth` (η σελίδα επιστροφής), `register` (εγγραφή με πάροχο, ληγμένο εισιτήριο), `auth.service`.
 - Ο γύρος στον ίδιο τον πάροχο ελέγχεται μόνο με τα πραγματικά κλειδιά, στον browser.
 - **Postman:** φάκελος «14. Login with Google or GitHub».
+
+## 24. Ο λογαριασμός GitHub του υποψηφίου
+
+Αίτημα χρήστη 14/12: link προς το GitHub του υποψηφίου, στην εγγραφή και στον λογαριασμό. Αποφάσεις χρήστη:
+- **μόνο υποψήφιοι**, όπως το βιογραφικό·
+- **η εταιρεία το βλέπει** σε κάθε αίτηση του υποψηφίου·
+- **προσυμπλήρωση** όταν η εγγραφή γίνεται μέσω GitHub (§23).
+
+**Τι κρατάμε**
+- Μόνο το **username**, στη στήλη `user_details.github_username` (`V28`). Ο σύνδεσμος είναι πάντα
+  `https://github.com/<username>`, άρα κανένα άλλο URL δεν μπαίνει ποτέ στη βάση ούτε σε σελίδα.
+- Οι κανόνες του GitHub: 1 έως 39 λατινικά γράμματα, ψηφία και μονές παύλες, όχι παύλα στην αρχή ή στο τέλος.
+  Τους ελέγχουν τρία σημεία:
+  - το DTO (`GitHubRule`, μαζί με το `@Size`)·
+  - η βάση (`ck_user_details_github`)·
+  - η οθόνη (`shared/github.ts`).
+- Κενό σημαίνει «κανένας λογαριασμός»· από τον λογαριασμό, κενό πεδίο σβήνει όποιον υπήρχε.
+- Ο εργοδότης δεν έχει πεδίο: ο server το αγνοεί, και το `User.changeGithubUsername` αρνείται μη υποψήφιο.
+
+**Η οθόνη**
+- Πεδίο με πρόθεμα `github.com/`:
+  - στην εγγραφή, στο «Προφίλ»·
+  - στον λογαριασμό, δίπλα στην εργασιακή κατάσταση.
+- Ο χρήστης μπορεί να επικολλήσει ολόκληρο το link (`https://github.com/user`, `github.com/user/`, `@user`). Μόλις
+  φύγει ο κέρσορας, μένει μόνο το username, και μόνο αυτό στέλνεται.
+- Ο server δέχεται μόνο το username: ένα link στο API είναι `400 VALIDATION_ERROR` στο `githubUsername`.
+- Μέσω GitHub, το `OAuthSignupDTO.githubUsername` (το `login` του GitHub) γεμίζει το πεδίο. Ο χρήστης μπορεί να το
+  αλλάξει ή να το σβήσει.
+- Στην αίτηση η εταιρεία βλέπει `github.com/<username>` δίπλα στο email και στην πόλη (`candidateGithub`), σε νέα
+  καρτέλα με `rel="noopener noreferrer"`.
+
+**Tests**
+- Backend: `IdentityFlowIntegrationTest` (MySQL).
+  - Λάθος username στην εγγραφή → 400. Σωστό → στον λογαριασμό.
+  - Η εταιρεία το βλέπει στην αίτηση.
+  - Από τον λογαριασμό: αλλαγή, 400 για λάθος, κενό → σβήνεται.
+  - Η βάση αρνείται `-bad`.
+- Backend, προσυμπλήρωση: `OAuthLoginIntegrationTest` και `OAuthPiecesTest`.
+- Frontend: `github`, `register`, `account`.
+- **Postman:** «A candidate changes their technologies» (με GitHub) και «A GitHub username, not a link».

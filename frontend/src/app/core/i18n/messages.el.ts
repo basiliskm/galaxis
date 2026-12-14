@@ -475,6 +475,7 @@ export const el: Record<MessageKey, string> = {
   'register.website': 'Ιστότοπος',
   'register.companyTaken': 'Το όνομα ανήκει σε εταιρεία με άλλο ΑΦΜ.',
   'validation.vat': 'Το ΑΦΜ έχει 9 ψηφία και πρέπει να είναι έγκυρο.',
+  'validation.github': 'Ένα username του GitHub, ή το link του προφίλ σου στο GitHub',
   'validation.url': 'Με http:// ή https://',
   'login.registeredEmployer': 'Η εγγραφή ολοκληρώθηκε· είσαι ο Head of HR της εταιρείας σου. Συνδέσου για να δημοσιεύεις αγγελίες και να προσθέτεις recruiters.',
   'error.VatNumberInvalidArgument': 'Αυτό το ΑΦΜ δεν γίνεται δεκτό· επικοινώνησε με τον διαχειριστή.',

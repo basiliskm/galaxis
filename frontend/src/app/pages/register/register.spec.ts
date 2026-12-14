@@ -207,7 +207,7 @@ describe('Register', () => {
     toPasswordStep();
 
     expect(verify).toHaveBeenCalledWith('maria@example.com', 'signup', expect.any(Function));
-    expect(requestSignupCode).toHaveBeenCalledWith({ ...VALID, language: 'en' });
+    expect(requestSignupCode).toHaveBeenCalledWith({ ...VALID, githubUsername: null, language: 'en' });
     expect(page.step()).toBe('password');
     expect(element.textContent).toContain('Your email maria@example.com is confirmed.');
     expect(element.querySelector('#confirmPassword')).not.toBeNull();
@@ -231,6 +231,7 @@ describe('Register', () => {
 
     expect(register).toHaveBeenCalledWith({
       ...VALID,
+      githubUsername: null,
       password: 'Str0ng!pass',
       confirmPassword: 'Str0ng!pass',
       verificationToken: 'token-1',
@@ -270,10 +271,37 @@ describe('Register', () => {
     expect(requestSignupCode).not.toHaveBeenCalled();
     expect(verify).not.toHaveBeenCalled();
     expect(register).toHaveBeenCalledWith(
-      { ...VALID, email: 'maria@gmail.com', identityToken: 'id-1', language: 'en' }, null);
+      { ...VALID, email: 'maria@gmail.com', githubUsername: null, identityToken: 'id-1', language: 'en' }, null);
     expect(exchangeOAuthTicket).toHaveBeenCalledWith('id-1');
     expect(navigateByUrl).toHaveBeenCalledWith('/');
     expect(sessionStorage.getItem('gx.oauthSignup')).toBeNull();
+  });
+
+  it('takes a pasted GitHub link as the username and refuses what is not one', () => {
+    const { page, element, fixture, requestSignupCode } = render();
+    const input = element.querySelector<HTMLInputElement>('#githubUsername')!;
+    expect(input.closest('.input-group')?.textContent).toContain('github.com/');
+
+    page.form.patchValue({ ...VALID, githubUsername: 'https://gitlab.com/maria' });
+    page.continue();
+    fixture.detectChanges();
+    expect(requestSignupCode).not.toHaveBeenCalled();
+    expect(element.querySelector('#githubUsername + .invalid-feedback')?.textContent).toContain('A GitHub username');
+
+    input.value = 'https://github.com/maria-p/';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+    expect(page.form.controls.githubUsername.value).toBe('maria-p');
+    page.continue();
+    expect(requestSignupCode).toHaveBeenCalledWith({ ...VALID, githubUsername: 'maria-p', language: 'en' });
+  });
+
+  it('after GitHub, suggests its username for the GitHub field', () => {
+    const identity: OAuthSignup = {
+      identityToken: 'id-1', provider: 'github', email: 'maria@github.com', githubUsername: 'maria-p',
+    };
+    const { page } = render({ identity });
+    expect(page.form.controls.githubUsername.value).toBe('maria-p');
   });
 
   it('drops an expired login with Google and goes back to the normal sign-up', () => {

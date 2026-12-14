@@ -1,5 +1,6 @@
 package gr.aueb.cf.galaxis.authentication;
 
+import gr.aueb.cf.galaxis.dto.GitHubRule;
 import gr.aueb.cf.galaxis.model.IdentityProvider;
 import gr.aueb.cf.galaxis.model.User;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -10,10 +11,11 @@ import java.util.Map;
 /**
  * Ποιος είναι ο χρήστης, όπως τον είπε το Google ή το GitHub.
  *
- * @param email το email ΜΟΝΟ αν ο πάροχος το έχει επιβεβαιώσει· αλλιώς null, και δεν συνεχίζουμε
+ * @param email          το email ΜΟΝΟ αν ο πάροχος το έχει επιβεβαιώσει· αλλιώς null, και δεν συνεχίζουμε
+ * @param githubUsername το login του GitHub, για το πεδίο GitHub της εγγραφής· null στο Google
  */
 public record ProviderProfile(IdentityProvider provider, String subject, String email, String firstname,
-                              String lastname) {
+                              String lastname, String githubUsername) {
     static final int MAX_NAME_LENGTH = 100;
 
     // Το GitHub δεν δίνει email στο /user όταν είναι ιδιωτικό: το GitHubUserService το φέρνει από το
@@ -30,7 +32,7 @@ public record ProviderProfile(IdentityProvider provider, String subject, String 
     private static ProviderProfile google(OidcUser user) {
         String email = Boolean.TRUE.equals(user.getEmailVerified()) ? user.getEmail() : null;
         return new ProviderProfile(IdentityProvider.GOOGLE, user.getSubject(), normalized(email),
-                cut(user.getGivenName()), cut(user.getFamilyName()));
+                cut(user.getGivenName()), cut(user.getFamilyName()), null);
     }
 
     private static ProviderProfile github(Map<String, Object> attributes) {
@@ -45,7 +47,12 @@ public record ProviderProfile(IdentityProvider provider, String subject, String 
             lastname = space > 0 ? name.substring(space + 1) : null;
         }
         return new ProviderProfile(IdentityProvider.GITHUB, String.valueOf(attributes.get("id")),
-                normalized(text(attributes.get(GITHUB_VERIFIED_EMAIL))), cut(firstname), cut(lastname));
+                normalized(text(attributes.get(GITHUB_VERIFIED_EMAIL))), cut(firstname), cut(lastname), githubLogin(login));
+    }
+
+    // Ό,τι δεν μοιάζει με username του GitHub δεν προτείνεται: ο χρήστης το γράφει μόνος του.
+    private static String githubLogin(String login) {
+        return login != null && login.length() <= GitHubRule.MAX_LENGTH && login.matches(GitHubRule.REGEX) ? login : null;
     }
 
     private static String text(Object value) {

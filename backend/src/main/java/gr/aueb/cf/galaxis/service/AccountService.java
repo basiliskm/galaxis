@@ -135,6 +135,7 @@ public class AccountService implements IAccountService {
             }
             user.changePersonalDetails(dto.birthDate(), city);
             user.changeTechnologies(skills);
+            user.changeGithubUsername(dto.githubUsername());
         }
         log.info("Account {} updated", user.getUuid());
         return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));
