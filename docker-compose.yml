@@ -1,3 +1,5 @@
+# docker compose up -d                       μόνο βάση + Mailpit (backend από το IDE, frontend με ng serve)
+# docker compose --profile app up -d --build  όλη η εφαρμογή: http://localhost:4200, API στο :8080
 services:
   mysql:
     image: mysql:8.0
@@ -27,5 +29,60 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  backend:
+    build: ./backend
+    container_name: galaxis-backend
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    # Μόνο ό,τι χρειάζεται το backend από το .env· βάση και email είναι εδώ τα containers, όχι το localhost.
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_DB: ${MYSQL_DB}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      STANDING_USERS: ${STANDING_USERS:-true}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      MAIL_HOST: ${DOCKER_MAIL_HOST:-mailpit}
+      MAIL_PORT: ${DOCKER_MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-GalAxis <no-reply@galaxis.local>}
+      FRONTEND_URL: http://localhost:4200
+    ports:
+      - "8080:8080"
+    volumes:
+      - galaxis-uploads:/app/uploads
+      - galaxis-logs:/app/logs
+    # Έτοιμο = απαντά το API, όχι απλώς ξεκίνησε το container (Flyway και έλεγχοι θέλουν ~20").
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/api/code-lists/CITY"]
+      interval: 5s
+      start_period: 60s
+      retries: 5
+
+  frontend:
+    build: ./frontend
+    container_name: galaxis-frontend
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "4200:80"
+
 volumes:
   galaxis-mysql-data:
+  galaxis-uploads:
+  galaxis-logs:

@@ -205,7 +205,32 @@ The language is switched from the navbar, at once and without a reload, and the 
 | --- | --- |
 | JDK | 21 |
 | Node.js | 22+ |
-| Docker | for MySQL and the integration tests |
+| Docker | for MySQL, Mailpit and the integration tests, or for the whole app |
+
+## Run with Docker
+
+The whole app in containers, with no JDK or Node on the machine:
+
+1. Copy `.env.example` to `.env` and fill in the two MySQL passwords and `JWT_SECRET_KEY` (see below).
+2. Start it:
+
+   ```bash
+   docker compose --profile app up -d --build
+   ```
+
+| | |
+| --- | --- |
+| App | http://localhost:4200 |
+| API, Swagger UI | http://localhost:8080, http://localhost:8080/swagger-ui.html |
+| Emails (Mailpit) | http://localhost:8025 |
+
+- Four containers: MySQL, Mailpit, the backend (`backend/Dockerfile`, a Spring Boot jar on Corretto 21) and the frontend (`frontend/Dockerfile`, the Angular build served by nginx).
+- nginx serves the screens and forwards `/api` to the backend, so the browser sees one host and needs no CORS ([frontend/nginx.conf](frontend/nginx.conf)).
+- The CVs and logos live in the volume `galaxis-uploads`, the database in `galaxis-mysql-data`. Both survive `docker compose down`.
+- In the containers the backend uses the compose MySQL and Mailpit, whatever `MYSQL_HOST` and `MAIL_HOST` say in `.env`. For real emails set `DOCKER_MAIL_HOST` and `DOCKER_MAIL_PORT`.
+- It uses the ports of local development (4200, 8080), so stop `ng serve` and the backend of the IDE first.
+- The frontend starts only once the backend answers (Flyway and the start-up checks take about 20 seconds).
+- After a code change, the same command rebuilds what changed.
 
 ## Run locally
 
@@ -220,6 +245,8 @@ The language is switched from the navbar, at once and without a reload, and the 
    ```bash
    docker compose up -d
    ```
+
+   Without `--profile app`, compose starts only MySQL and Mailpit.
 
    MySQL runs on `localhost:3307`. Flyway creates the schema on the first backend start.
 
@@ -274,4 +301,4 @@ cd frontend && npx ng build                # frontend/dist/galaxis-frontend/brow
 ```
 
 - Run the jar with `java -jar`, using the same variables as `.env`.
-- In production the frontend calls `/api` on the same host, so a reverse proxy should serve the static files and forward `/api` to the backend.
+- In production the frontend calls `/api` on the same host, so a reverse proxy should serve the static files and forward `/api` to the backend. The Docker images above do exactly this; [frontend/nginx.conf](frontend/nginx.conf) is a working example.
