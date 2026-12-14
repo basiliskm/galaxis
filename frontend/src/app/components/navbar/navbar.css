@@ -5,6 +5,45 @@
   --bs-navbar-active-color: #fff;
 }
 
+/* Απόσταση ανάμεσα στους συνδέσμους, και το εικονίδιο αριστερά από το κείμενο. */
+.nav-links {
+  gap: 0.5rem;
+}
+
+.gx-navbar .nav-links .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .gx-navbar .nav-links .nav-link {
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Στο κινητό μόνο τα εικονίδια· το κείμενο μένει για τους αναγνώστες οθόνης και ως tooltip. */
+@media (max-width: 767.98px) {
+  .nav-links {
+    gap: 0.25rem;
+  }
+
+  .nav-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.nav-link .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
 .gx-navbar .nav-link.active {
   font-weight: 500;
   box-shadow: inset 0 -2px 0 #fff;

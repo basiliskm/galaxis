@@ -6,34 +6,45 @@
       <span class="brand-tagline d-none d-xl-inline">{{ 'app.tagline' | t }}</span>
     </a>
 
-    <ul class="navbar-nav me-auto">
+    <ul class="navbar-nav nav-links me-auto">
       @if (auth.loggedIn()) {
         <li class="nav-item">
-          <a class="nav-link" routerLink="/jobs" routerLinkActive="active">{{ 'nav.jobs' | t }}</a>
+          <a class="nav-link" routerLink="/jobs" routerLinkActive="active" [attr.title]="'nav.jobs' | t">
+            <span class="material-symbols-outlined" aria-hidden="true">work</span>
+            <span class="nav-text">{{ 'nav.jobs' | t }}</span>
+          </a>
         </li>
         @if (auth.hasRole('CANDIDATE')) {
           <li class="nav-item">
-            <a class="nav-link" routerLink="/applications/mine" routerLinkActive="active">
-              {{ 'nav.myApplications' | t }}
+            <a class="nav-link" routerLink="/applications/mine" routerLinkActive="active" [attr.title]="'nav.myApplications' | t">
+              <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
+              <span class="nav-text">{{ 'nav.myApplications' | t }}</span>
             </a>
           </li>
         }
         @let company = auth.user()?.company;
         @if (company) {
           <li class="nav-item">
-            <a class="nav-link" [routerLink]="['/companies', company.id]" routerLinkActive="active">
-              {{ 'nav.myCompany' | t }}
+            <a class="nav-link" [routerLink]="['/companies', company.id]" routerLinkActive="active" [attr.title]="'nav.myCompany' | t">
+              <span class="material-symbols-outlined" aria-hidden="true">apartment</span>
+              <span class="nav-text">{{ 'nav.myCompany' | t }}</span>
             </a>
           </li>
         }
         @if (auth.hasRole('ADMIN')) {
           <li class="nav-item">
-            <a class="nav-link" routerLink="/admin" routerLinkActive="active">{{ 'nav.admin' | t }}</a>
+            <a class="nav-link" routerLink="/admin" routerLinkActive="active" [attr.title]="'nav.admin' | t">
+              <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
+              <span class="nav-text">{{ 'nav.admin' | t }}</span>
+            </a>
           </li>
         }
       }
       <li class="nav-item">
-        <a class="nav-link" routerLink="/salary" routerLinkActive="active">{{ 'nav.salary' | t }}</a>
+        <a class="nav-link" routerLink="/salary" routerLinkActive="active" [attr.title]="'nav.salary' | t">
+          <span class="material-symbols-outlined" aria-hidden="true">calculate</span>
+          <span class="nav-text">{{ 'nav.salary' | t }}</span>
+        </a>
       </li>
     </ul>
 
