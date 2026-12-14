@@ -1,7 +1,6 @@
 package gr.aueb.cf.galaxis.model;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
-import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -95,9 +94,6 @@ public class SalaryRateYear extends AbstractEntity {
         }
         checkBrackets(rates.brackets());
         checkReductions(rates.reductions());
-        if (active && (blank(rates.sourceUrl()) || rates.checkedOn() == null)) {
-            throw new EntityInvalidArgumentException(CODE, "The active year needs a source and a check date");
-        }
 
         this.employeePct = rates.employeePct();
         this.employerPct = rates.employerPct();
@@ -112,11 +108,8 @@ public class SalaryRateYear extends AbstractEntity {
                 r.phaseOutFrom(), r.phaseOutPer1000() == null ? BigDecimal.ZERO : r.phaseOutPer1000())));
     }
 
-    // Ενεργό σημαίνει ότι το βλέπει ο κόσμος, άρα πρέπει να λέει από πού είναι και πότε ελέγχθηκε.
-    public void activate() throws EntityInvalidStateException {
-        if (blank(sourceUrl) || checkedOn == null) {
-            throw new EntityInvalidStateException(CODE, "Fill in the source and the check date before activating");
-        }
+    // Πηγή και ημερομηνία ελέγχου είναι προαιρετικές (απόφαση χρήστη 14/12): ο υπολογιστής τις δείχνει όταν υπάρχουν.
+    public void activate() {
         active = true;
     }
 

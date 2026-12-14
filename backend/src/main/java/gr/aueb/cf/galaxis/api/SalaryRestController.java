@@ -2,7 +2,6 @@ package gr.aueb.cf.galaxis.api;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
-import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.dto.ErrorResponseDTO;
 import gr.aueb.cf.galaxis.dto.SalaryCalculationDTO;
@@ -111,21 +110,15 @@ public class SalaryRestController {
         return ResponseEntity.ok(salaryService.updateYear(taxYear, dto));
     }
 
-    @Operation(summary = "The calculator uses this year; the previous one stops (admin)", responses = {
-            @ApiResponse(responseCode = "200", description = "Active"),
-            @ApiResponse(responseCode = "409", description = "No source or check date (SalaryRatesInvalidState)",
-                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
-    })
+    @Operation(summary = "The calculator uses this year; the previous one stops (admin)")
     @PutMapping("/years/{taxYear}/active")
-    public ResponseEntity<SalaryRateYearDTO> activate(@PathVariable int taxYear)
-            throws EntityNotFoundException, EntityInvalidStateException {
+    public ResponseEntity<SalaryRateYearDTO> activate(@PathVariable int taxYear) throws EntityNotFoundException {
         return ResponseEntity.ok(salaryService.setActive(taxYear, true));
     }
 
     @Operation(summary = "The calculator stops using this year (admin)")
     @DeleteMapping("/years/{taxYear}/active")
-    public ResponseEntity<SalaryRateYearDTO> deactivate(@PathVariable int taxYear)
-            throws EntityNotFoundException, EntityInvalidStateException {
+    public ResponseEntity<SalaryRateYearDTO> deactivate(@PathVariable int taxYear) throws EntityNotFoundException {
         return ResponseEntity.ok(salaryService.setActive(taxYear, false));
     }
 }

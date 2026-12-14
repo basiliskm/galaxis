@@ -2,7 +2,6 @@ package gr.aueb.cf.galaxis.service;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
-import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.dto.SalaryCalculationDTO;
 import gr.aueb.cf.galaxis.dto.SalaryCalculationRequestDTO;
@@ -34,5 +33,5 @@ public interface ISalaryService {
     SalaryRateYearDTO updateYear(int taxYear, SalaryRateYearInsertDTO dto)
             throws EntityNotFoundException, EntityInvalidArgumentException;
 
-    SalaryRateYearDTO setActive(int taxYear, boolean active) throws EntityNotFoundException, EntityInvalidStateException;
+    SalaryRateYearDTO setActive(int taxYear, boolean active) throws EntityNotFoundException;
 }

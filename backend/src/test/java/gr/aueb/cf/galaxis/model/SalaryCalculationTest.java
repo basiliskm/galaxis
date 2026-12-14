@@ -1,7 +1,6 @@
 package gr.aueb.cf.galaxis.model;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
-import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -148,14 +147,16 @@ class SalaryCalculationTest {
     }
 
     @Test
-    void onlyAYearWithSourceAndCheckDateIsActivated() throws Exception {
-        assertThatThrownBy(year::activate).isInstanceOf(EntityInvalidStateException.class);
-
-        year.update(rates(brackets(), reductions(), "https://www.aade.gr"));
+    void aYearIsActivatedWithOrWithoutSourceAndCheckDate() throws Exception {
+        year.update(rates(brackets(), reductions(), null));
         year.activate();
         assertThat(year.isActive()).isTrue();
+        assertThat(year.getSourceUrl()).isNull();
 
-        assertThatThrownBy(() -> year.update(rates(brackets(), reductions(), null)))
-                .isInstanceOf(EntityInvalidArgumentException.class);
+        year.update(rates(brackets(), reductions(), "https://www.aade.gr"));
+        assertThat(year.getSourceUrl()).isEqualTo("https://www.aade.gr");
+        year.update(rates(brackets(), reductions(), null));
+        assertThat(year.isActive()).isTrue();
+        assertThat(year.getSourceUrl()).isNull();
     }
 }

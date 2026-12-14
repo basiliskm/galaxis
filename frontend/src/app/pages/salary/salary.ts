@@ -107,6 +107,10 @@ export class SalaryPage {
     return this.i18n.money(value, 2);
   }
 
+  pct(value: number): string {
+    return this.i18n.percent(value);
+  }
+
   bracketLabel(from: number, upTo: number | null): string {
     return upTo == null
       ? this.i18n.t('salaryCalc.bracketAbove', { from: this.i18n.money(from) })

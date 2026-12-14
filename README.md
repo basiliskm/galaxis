@@ -127,7 +127,7 @@ Access is checked at two levels:
 | `GET /api/applications/{uuid}` (history, interviews, the actions available to you), `GET /api/applications/{uuid}/cv` | the candidate, or recruiters of the company |
 | `POST /api/applications/{uuid}/screen`, `/interviews`, `/offer`, `/reject` | recruiters of the company |
 | `POST /api/applications/{uuid}/withdraw`, `/accept-offer`, `/decline-offer` | the candidate of the application |
-| `GET /api/salary/rates`, `GET /api/salary/calculate` (gross ↔ net, per salary or per year, 12 or 14 salaries, children, age), `GET /api/salary/net` (`?gross=`, the "≈ net" of the job postings) | everyone, without login |
+| `GET /api/salary/rates`, `GET /api/salary/calculate` (gross ↔ net, per month or per year, 12 or 14 salaries, children, age), `GET /api/salary/net` (`?gross=`, the "≈ net" of the job postings) | everyone, without login |
 | `GET`, `POST /api/salary/years`, `GET`, `PUT /api/salary/years/{taxYear}`, `PUT` / `DELETE /api/salary/years/{taxYear}/active` (the tax scale and contributions of each year) | admins |
 
 The action endpoints take an optional JSON body `{"comment": "..."}`, which goes into the application's history. A rejection needs a comment, because the candidate sees it.
@@ -186,7 +186,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | `/account` | logged in | my account: photo, name, a candidate's employment status, specialties, date of birth, city and technologies, email (with a code to the new address) and password |
 | `/salary` | everyone | the salary calculator: gross to net and back, with the breakdown of contributions and tax and the cost to the employer. Job postings show "≈ net per month" with a link here |
 | `/companies/:id`, `/companies/:id/edit` | everyone / its employers and admins | the company page: description, mission, size, sectors, head office and offices, contact details and open jobs; and its editing |
-| `/admin` | admin | accounts per role and by search, with the administrator right and activate / deactivate as icon actions (never your own), new recruiters for a company, companies and categories, and the rates of the salary calculator per year (a year is used only once the admin activates it, with its source and check date). No applications: admins manage accounts, not hiring |
+| `/admin` | admin | accounts per role and by search, with the administrator right and activate / deactivate as icon actions (never your own), new recruiters for a company, companies and categories, and the rates of the salary calculator per year (a year is used only once the admin activates it). No applications: admins manage accounts, not hiring |
 
 - **The buttons come from the server.** Every application carries `availableActions` for the side asking. The screen never repeats the state machine, so it cannot offer a move the backend would refuse.
 - **The token stays on our API.** The interceptor adds it only to requests for `/api`. A `401` with a token means the session ended: the user is logged out and sent to the login page, then back to the page where they were.

@@ -27,14 +27,14 @@
                      [class.is-invalid]="form.controls.amount.invalid" />
               <span class="input-group-text">€</span>
             </div>
-            <div class="btn-group btn-group-sm mb-3" role="group" [attr.aria-label]="'salaryCalc.period' | t">
+            <div class="btn-group w-100 mb-3" role="group" [attr.aria-label]="'salaryCalc.period' | t">
               <input type="radio" class="btn-check" id="periodMonth" value="MONTHLY" formControlName="period" />
-              <label class="btn btn-outline-secondary" for="periodMonth">{{ 'salaryCalc.perPayment' | t }}</label>
+              <label class="btn btn-outline-primary" for="periodMonth">{{ 'salaryCalc.perPayment' | t }}</label>
               <input type="radio" class="btn-check" id="periodYear" value="ANNUAL" formControlName="period" />
-              <label class="btn btn-outline-secondary" for="periodYear">{{ 'salaryCalc.perYear' | t }}</label>
+              <label class="btn btn-outline-primary" for="periodYear">{{ 'salaryCalc.perYear' | t }}</label>
             </div>
 
-            <div class="row g-3">
+            <div class="row g-3 align-items-end">
               <div class="col-sm-4">
                 <label class="form-label" for="payments">{{ 'salaryCalc.payments' | t }}</label>
                 <select id="payments" class="form-select" formControlName="payments">
@@ -93,15 +93,15 @@
 
               @if (shares(); as s) {
                 <div class="share-bar mt-3" role="img"
-                     [attr.aria-label]="'salaryCalc.shareLabel' | t: { net: s.net, contributions: s.contributions, tax: s.tax }">
+                     [attr.aria-label]="'salaryCalc.shareLabel' | t: { net: pct(s.net), contributions: pct(s.contributions), tax: pct(s.tax) }">
                   <span class="share net" [style.width.%]="s.net"></span>
                   <span class="share contributions" [style.width.%]="s.contributions"></span>
                   <span class="share tax" [style.width.%]="s.tax"></span>
                 </div>
                 <div class="share-legend small mt-2">
-                  <span><i class="dot net"></i>{{ 'salaryCalc.net' | t }} {{ s.net }}%</span>
-                  <span><i class="dot contributions"></i>{{ 'salaryCalc.contributions' | t }} {{ s.contributions }}%</span>
-                  <span><i class="dot tax"></i>{{ 'salaryCalc.tax' | t }} {{ s.tax }}%</span>
+                  <span><i class="dot net"></i>{{ 'salaryCalc.net' | t }} {{ pct(s.net) }}%</span>
+                  <span><i class="dot contributions"></i>{{ 'salaryCalc.contributions' | t }} {{ pct(s.contributions) }}%</span>
+                  <span><i class="dot tax"></i>{{ 'salaryCalc.tax' | t }} {{ pct(s.tax) }}%</span>
                 </div>
               }
 
@@ -121,7 +121,7 @@
                     <td class="text-end">{{ money(r.grossPerPayment) }}</td>
                   </tr>
                   <tr>
-                    <th scope="row">{{ 'salaryCalc.employeeContributions' | t: { pct: r.employeePct } }}</th>
+                    <th scope="row">{{ 'salaryCalc.employeeContributions' | t: { pct: pct(r.employeePct) } }}</th>
                     <td class="text-end">− {{ money(r.employeeContributions) }}</td>
                     <td class="text-end">− {{ money(r.employeeContributions / r.payments) }}</td>
                   </tr>
@@ -132,7 +132,7 @@
                   </tr>
                   @for (b of r.brackets; track $index) {
                     <tr class="bracket" [class.unused]="b.taxed === 0">
-                      <th scope="row">{{ bracketLabel(b.from, b.upTo) }} · {{ b.ratePct }}%</th>
+                      <th scope="row">{{ bracketLabel(b.from, b.upTo) }} · {{ pct(b.ratePct) }}%</th>
                       <td class="text-end">{{ money(b.tax) }}</td>
                       <td></td>
                     </tr>
@@ -157,7 +157,7 @@
 
               <h2 class="h6 mt-4 mb-2">{{ 'salaryCalc.employerTitle' | t }}</h2>
               <dl class="row employer mb-0">
-                <dt class="col-7">{{ 'salaryCalc.employerContributions' | t: { pct: r.employerPct } }}</dt>
+                <dt class="col-7">{{ 'salaryCalc.employerContributions' | t: { pct: pct(r.employerPct) } }}</dt>
                 <dd class="col-5 text-end">{{ money(r.employerContributions) }}</dd>
                 <dt class="col-7">{{ 'salaryCalc.employerCost' | t }}</dt>
                 <dd class="col-5 text-end fw-semibold">{{ money(r.employerCost) }}</dd>

@@ -355,8 +355,8 @@ FOLDERS = [
         step('The employer is out again', 'GET', '/api/users', auth=EMPLOYER, expect=403),
     ]),
     ('13. Salary calculator', 'Gross to net for everyone, without login, with the rates of the active tax year. The admin '
-                              'keeps the rates of every year; a new year stays inactive until someone checks it, fills '
-                              'in the source and the date, and activates it.', [
+                              'keeps the rates of every year; a new year stays inactive until someone checks it and '
+                              'activates it.', [
         step('Net estimate for two gross salaries (public)', 'GET', '/api/salary/net?gross=20000&gross=40000',
              description='The "≈ net per month" of the job postings: 14 salaries, no children. An empty list while no '
                          'year is active. GET /api/salary/calculate?amount=1500&basis=GROSS&period=MONTHLY&payments=14'

@@ -5269,7 +5269,7 @@
     },
     {
       "name": "13. Salary calculator",
-      "description": "Gross to net for everyone, without login, with the rates of the active tax year. The admin keeps the rates of every year; a new year stays inactive until someone checks it, fills in the source and the date, and activates it.",
+      "description": "Gross to net for everyone, without login, with the rates of the active tax year. The admin keeps the rates of every year; a new year stays inactive until someone checks it and activates it.",
       "item": [
         {
           "name": "Net estimate for two gross salaries (public)",

@@ -72,11 +72,6 @@ class SalaryIntegrationTest {
                 .andExpect(jsonPath("$.reductions.length()").value(6))
                 .andReturn().getResponse().getContentAsString();
 
-        // Χωρίς πηγή και ημερομηνία ελέγχου δεν ενεργοποιείται.
-        mockMvc.perform(put("/api/salary/years/2026/active").header("Authorization", admin))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("SalaryRatesInvalidState"));
-
         String checked = draft
                 .replace("\"sourceUrl\":null", "\"sourceUrl\":\"https://www.aade.gr\"")
                 .replace("\"checkedOn\":null", "\"checkedOn\":\"2026-12-11\"");

@@ -83,6 +83,11 @@ export class I18nService {
     }).format(amount);
   }
 
+  // Ποσοστό χωρίς το σύμβολο: 13,37 στα ελληνικά, 13.37 στα αγγλικά.
+  percent(value: number): string {
+    return new Intl.NumberFormat(this.locale(), { maximumFractionDigits: 2 }).format(value);
+  }
+
   salary(min: number | null, max: number | null): string {
     if (min != null && max != null) {
       return this.t('salary.range', { min: this.money(min), max: this.money(max) });

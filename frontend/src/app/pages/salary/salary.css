@@ -5,6 +5,7 @@
 
 .salary-form .btn-group > .btn {
   flex: 1 1 0;
+  white-space: nowrap;
 }
 
 .result-card {
@@ -30,7 +31,7 @@
 .headline .figure {
   font-size: clamp(1.8rem, 4vw, 2.4rem);
   font-weight: 700;
-  color: var(--gx-primary);
+  color: var(--gx-text-primary);
   line-height: 1.1;
 }
 
@@ -104,7 +105,7 @@
 .breakdown .total th,
 .breakdown .total td {
   font-weight: 700;
-  color: var(--gx-primary);
+  color: var(--gx-text-primary);
   border-top: 2px solid var(--gx-line);
 }
 
