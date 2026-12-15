@@ -1,9 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { todayInGreece } from '../../shared/today';
 import { SalaryCalculation, SalaryRateYear } from '../../shared/interfaces/salary';
 import { SalaryService } from '../../shared/services/salary.service';
 import { SalaryPage } from './salary';
@@ -28,11 +31,15 @@ const RESULT: SalaryCalculation = {
 describe('SalaryPage', () => {
   afterEach(() => vi.useRealTimers());
 
-  function render(service: Partial<Record<keyof SalaryService, unknown>>) {
+  function render(service: Partial<Record<keyof SalaryService, unknown>>, birthDate?: string) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [SalaryPage],
-      providers: [provideRouter([]), { provide: SalaryService, useValue: service }],
+      providers: [
+        provideRouter([]),
+        { provide: SalaryService, useValue: service },
+        ...(birthDate ? [{ provide: AuthService, useValue: { user: signal({ birthDate }) } }] : []),
+      ],
     });
     TestBed.inject(I18nService).setLang('en');
     const fixture = TestBed.createComponent(SalaryPage);
@@ -58,6 +65,14 @@ describe('SalaryPage', () => {
     const sources = element.querySelector('.sources')!.textContent!;
     expect(sources).toContain('Rates of 2026');
     expect(sources).toContain('11/12/2026');
+  });
+
+  it('starts from the age of the logged-in user, from the birth date of the profile', () => {
+    const born = `${Number(todayInGreece().slice(0, 4)) - 27}-01-01`;
+    const service = { getRates: vi.fn(() => of(RATES)), calculate: vi.fn(() => of(RESULT)) };
+
+    expect(render(service, born).page.form.controls.age.value).toBe(27);
+    expect(render(service).page.form.controls.age.value).toBe(35);
   });
 
   it('says the rates are being updated when no year is active', () => {

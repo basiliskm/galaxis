@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { Category } from '../../../shared/interfaces/category';
 import { CodeListValue } from '../../../shared/interfaces/code-list';
@@ -44,6 +46,37 @@ describe('JobSearch', () => {
   function chip(page: HTMLElement, text: string): HTMLButtonElement {
     return [...page.querySelectorAll<HTMLButtonElement>('.chip')].find((b) => b.textContent?.includes(text))!;
   }
+
+  it('starts from the city and the specialties of the candidate profile, once', () => {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    const user = signal({ jobCategories: ['CAT_BACKEND', 'CAT_DATA'], city: 'CITY_THESSALONIKI' });
+    TestBed.configureTestingModule({
+      imports: [JobSearch],
+      providers: [provideRouter([]), provideHttpClient(), { provide: AuthService, useValue: { user, loggedIn: () => true } }],
+    });
+    TestBed.inject(I18nService).setLang('en');
+    const fixture = TestBed.createComponent(JobSearch);
+    const where: string[] = [];
+    fixture.componentInstance.whereChange.subscribe((value) => where.push(value));
+    fixture.componentRef.setInput('categories', [
+      { id: 7, ucode: 'CAT_BACKEND', name: 'Backend', nameEl: null, icon: 'server' },
+      { id: 8, ucode: 'CAT_FRONTEND', name: 'Frontend', nameEl: null, icon: null },
+    ]);
+    fixture.componentRef.setInput('cities', CITIES);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.params()).toEqual({ q: null, categoryId: [7], cityId: '2', workMode: null });
+    // Ο χάρτης της αρχικής φιλτράρει τις εταιρείες με την ίδια πόλη.
+    expect(where).toEqual(['2']);
+
+    // Ό,τι βγάλει ο χρήστης μένει βγαλμένο.
+    fixture.componentInstance.unpick(7);
+    fixture.componentInstance.pick('2');
+    fixture.componentRef.setInput('cities', [...CITIES]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.params()).toEqual({ q: null, categoryId: null, cityId: null, workMode: null });
+  });
 
   it('opens the job list with the text and the city', () => {
     const { fixture, page, navigate } = render();

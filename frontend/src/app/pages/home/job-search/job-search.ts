@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -60,6 +60,25 @@ export class JobSearch {
     }
     return where === REMOTE ? this.i18n.t('home.go.remote') : this.i18n.t('home.go.city', { city: this.whereLabel() });
   });
+
+  private prefilled = false;
+
+  constructor() {
+    // Ο υποψήφιος βρίσκει την πόλη και τις ειδικότητες του προφίλ του ήδη επιλεγμένες, μία φορά.
+    effect(() => {
+      const user = this.auth.user();
+      const categories = this.categories();
+      const cities = this.cities();
+      if (this.prefilled || !user || !categories.length || !cities.length) return;
+      this.prefilled = true;
+      untracked(() => {
+        const mine = categories.filter((category) => user.jobCategories?.includes(category.ucode));
+        if (mine.length) this.picked.set(mine.map((category) => category.id));
+        const city = cities.find((value) => value.ucode === user.city);
+        if (city) this.form.controls.where.setValue(String(city.id));
+      });
+    });
+  }
 
   pick(place: string): void {
     this.form.controls.where.setValue(this.where() === place ? '' : place);

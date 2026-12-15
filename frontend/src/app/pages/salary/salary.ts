@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { debounceTime, filter, switchMap, catchError, of, tap } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { LocalDatePipe, TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -14,6 +15,15 @@ import {
   SalaryRateYear,
 } from '../../shared/interfaces/salary';
 import { SalaryService } from '../../shared/services/salary.service';
+import { ageOn } from '../../shared/birth-date';
+import { todayInGreece } from '../../shared/today';
+
+// Η ηλικία από την ημερομηνία γέννησης του προφίλ, όταν υπάρχει.
+function myAge(): number | null {
+  const birthDate = inject(AuthService).user()?.birthDate;
+  const age = birthDate ? ageOn(birthDate, todayInGreece()) : null;
+  return age !== null && age >= 15 && age <= 100 ? age : null;
+}
 
 export const AADE_URL = 'https://www.aade.gr';
 export const EFKA_URL = 'https://www.e-efka.gov.gr/el/misthotoi';
@@ -43,7 +53,7 @@ export class SalaryPage {
     period: ['MONTHLY' as SalaryPeriod],
     payments: [14],
     children: [0],
-    age: [35 as number | null, [Validators.required, Validators.min(15), Validators.max(100)]],
+    age: [(myAge() ?? 35) as number | null, [Validators.required, Validators.min(15), Validators.max(100)]],
   });
 
   readonly rates = signal<SalaryRateYear | null>(null);
