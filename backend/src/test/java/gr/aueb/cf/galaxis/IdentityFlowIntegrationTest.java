@@ -418,6 +418,23 @@ class IdentityFlowIntegrationTest {
                 .isZero();
     }
 
+    @Test
+    void aLoginRightAfterALogoutGetsATokenThatWorks() throws Exception {
+        String username = unique("quick");
+        register(username, username + "@example.com").andExpect(status().isCreated());
+        String first = tokenOf(login(username, PASSWORD).andExpect(status().isOk()));
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + first))
+                .andExpect(status().isNoContent());
+        // Η αποσύνδεση ακυρώνει ως την αρχή ενός δευτερολέπτου που δεν έχει έρθει ακόμη.
+        jdbc.update("UPDATE user_credentials SET tokens_valid_after = tokens_valid_after + INTERVAL 5 SECOND "
+                + "WHERE username = ?", username.toLowerCase());
+
+        String second = tokenOf(login(username, PASSWORD).andExpect(status().isOk()));
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + second)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + first))
+                .andExpect(status().isUnauthorized());
+    }
+
     private ResultActions login(String username, String password) throws Exception {
         return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\": \"%s\", \"password\": \"%s\"}".formatted(username, password))

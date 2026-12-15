@@ -128,7 +128,10 @@ public class AuthenticationService {
 
     private AuthenticationResponseDTO issue(User user) {
         List<String> roles = user.getRoles().stream().map(CodeLists.ROLE::ucodeOf).toList();
-        String token = jwtService.generateToken(user.getUuid().toString(), user.getId(), roles);
+        // Ένα login στο ίδιο δευτερόλεπτο με μια αποσύνδεση ή αλλαγή κωδικού ξεκινά από το tokensValidAfter.
+        Instant validAfter = user.getCredential().getTokensValidAfter();
+        String token = jwtService.generateToken(user.getUuid().toString(), user.getId(), roles,
+                validAfter == null ? Instant.now(clock) : validAfter);
         return new AuthenticationResponseDTO(token, jwtService.getExpirationMillis() / 1000,
                 mapper.mapToUserReadOnlyDTO(user));
     }
