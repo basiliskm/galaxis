@@ -230,6 +230,29 @@ class EmployerSignupIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void aDeletedRecruiterLeavesTheJobWithTheCompanyWithoutAName() throws Exception {
+        String founder = unique("founder");
+        long companyId = companyId(register(founder, "Quasar " + founder, vat()).andExpect(status().isCreated()));
+        String hr = "Bearer " + token(founder, PASSWORD);
+        String joiner = unique("joiner");
+        String joinerUuid = JsonPath.read(createRecruiter(hr, companyId, joiner).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.uuid");
+        String job = JsonPath.read(createJob("Bearer " + token(joiner, PASSWORD)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.uuid");
+
+        mockMvc.perform(put("/api/users/" + joinerUuid + "/deactivate").header("Authorization", admin))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/users/" + joinerUuid).header("Authorization", admin))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/jobs/" + job).header("Authorization", hr))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.createdBy.uuid").value(joinerUuid))
+                .andExpect(jsonPath("$.createdBy.fullName").doesNotExist());
+        recruiters(hr, companyId).andExpect(jsonPath("$.length()").value(1));
+    }
+
     private ResultActions users(String query) throws Exception {
         return mockMvc.perform(get("/api/users?" + query).header("Authorization", admin));
     }
@@ -421,12 +444,15 @@ class EmployerSignupIntegrationTest {
     }
 
     @Test
-    void aCandidateKeepsTheAstronautOfTheApp() throws Exception {
+    void aCandidateUploadsAndRemovesAPhotoToo() throws Exception {
         String candidate = "Bearer " + token("stef", StandingUsers.PASSWORD);
 
         upload("/api/account/avatar", candidate, PNG, "me.png")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("AvatarInvalidState"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").isNotEmpty());
+        mockMvc.perform(delete("/api/account/avatar").header("Authorization", candidate))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").doesNotExist());
     }
 
     // ο λογαριασμός μου: στοιχεία, κωδικός πρόσβασης, email
@@ -439,9 +465,14 @@ class EmployerSignupIntegrationTest {
                 .andExpect(jsonPath("$.firstname").value("Stefania"))
                 .andExpect(jsonPath("$.employmentStatus").value("EMP_FREELANCER"))
                 .andExpect(jsonPath("$.jobCategories").value(org.hamcrest.Matchers.containsInAnyOrder("CAT_FRONTEND", "CAT_DEVOPS_CLOUD")));
-        account(candidate, "Stefania", "Pappa", valueId("EMP_FREELANCER"), List.of())
+        account(candidate, "Stefania", "Pappa", null, List.of())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.employmentStatus").doesNotExist())
+                .andExpect(jsonPath("$.jobCategories").isEmpty());
+        account(candidate, "Stefania", "Pappa", valueId("EMP_FREELANCER"),
+                List.of("CAT_FRONTEND", "CAT_DEVOPS_CLOUD", "CAT_BACKEND", "CAT_MOBILE"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("JobCategoryInvalidArgument"));
+                .andExpect(jsonPath("$.errors.jobCategoryIds").exists());
         account(candidate, "Stefania", "Pappa", valueId("CITY_ATHENS"), List.of("CAT_FRONTEND"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("EmploymentStatusInvalidArgument"));

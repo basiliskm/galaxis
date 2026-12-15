@@ -81,7 +81,13 @@ public class AuthenticationService {
 
         User user = found.get();
         UserCredential credential = user.getCredential();
-        boolean passwordMatches = passwordEncoder.matches(dto.password(), credential.getPasswordHash());
+        boolean passwordMatches = false;
+        if (credential.hasPassword()) {
+            passwordMatches = passwordEncoder.matches(dto.password(), credential.getPasswordHash());
+        } else {
+            // Χωρίς κωδικό δεν μπαίνει κανείς με κωδικό· ο έλεγχος κρατά τον ίδιο χρόνο.
+            passwordEncoder.matches(dto.password(), dummyHash);
+        }
 
         if (credential.isLockedAt(now)) {
             loginHistory.record(user, LoginEvent.LOGIN_FAIL, client);
@@ -163,7 +169,9 @@ public class AuthenticationService {
             throws EntityInvalidArgumentException {
         User user = userRepository.findById(principal.getId()).orElseThrow();
         UserCredential credential = user.getCredential();
-        if (!passwordEncoder.matches(dto.currentPassword(), credential.getPasswordHash())) {
+        // Ο πρώτος κωδικός ενός λογαριασμού από Google / GitHub δεν έχει τωρινό για να ζητηθεί.
+        if (credential.hasPassword() && (dto.currentPassword() == null
+                || !passwordEncoder.matches(dto.currentPassword(), credential.getPasswordHash()))) {
             throw new EntityInvalidArgumentException("CurrentPassword", "The current password is wrong");
         }
         credential.resetPassword(passwordEncoder.encode(dto.password()), Instant.now(clock));

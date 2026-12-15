@@ -65,7 +65,7 @@ public class Application extends AbstractEntity {
     private String coverLetter;
 
     @Getter(AccessLevel.NONE)
-    @Column(name = "cv_file_name", nullable = false, updatable = false)
+    @Column(name = "cv_file_name", updatable = false)
     private String cvFileName;
 
     @Getter(AccessLevel.NONE)
@@ -73,11 +73,11 @@ public class Application extends AbstractEntity {
     private String cvContentType;
 
     @Getter(AccessLevel.NONE)
-    @Column(name = "cv_size_bytes", nullable = false, updatable = false)
-    private long cvSizeBytes;
+    @Column(name = "cv_size_bytes", updatable = false)
+    private Long cvSizeBytes;
 
     @Getter(AccessLevel.NONE)
-    @Column(name = "cv_storage_path", nullable = false, length = 500, updatable = false)
+    @Column(name = "cv_storage_path", length = 500, updatable = false)
     private String cvStoragePath;
 
     @Getter(AccessLevel.NONE)
@@ -192,6 +192,15 @@ public class Application extends AbstractEntity {
         }
     }
 
+    // Ο λογαριασμός του υποψηφίου διαγράφεται: η ανοιχτή αίτηση κλείνει σαν να την απέσυρε ο ίδιος.
+    public void closeBecauseCandidateDeleted() {
+        if (status.canMoveTo(ApplicationStatus.WITHDRAWN)) {
+            record(ApplicationStatus.WITHDRAWN, candidate, null);
+        } else if (status.canMoveTo(ApplicationStatus.DECLINED)) {
+            record(ApplicationStatus.DECLINED, candidate, null);
+        }
+    }
+
     // ερωτήσεις
 
     public boolean isActive() {
@@ -202,8 +211,9 @@ public class Application extends AbstractEntity {
         return candidate.equals(user);
     }
 
+    // Κενό όταν ο λογαριασμός του υποψηφίου έχει διαγραφεί.
     public StoredFile getCv() {
-        return new StoredFile(cvFileName, cvContentType, cvSizeBytes, cvStoragePath);
+        return cvStoragePath == null ? null : new StoredFile(cvFileName, cvContentType, cvSizeBytes, cvStoragePath);
     }
 
     public List<ApplicationStatusChange> getStatusChanges() {

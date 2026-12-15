@@ -34,6 +34,7 @@ public class OAuthLoginService {
     private final UserIdentityRepository identityRepository;
     private final OAuthTickets tickets;
     private final AuthenticationService authenticationService;
+    private final ProviderSignup providerSignup;
 
     /** Το εισιτήριο για την οθόνη, ή κενό αν ο πάροχος δεν έδωσε επιβεβαιωμένο email. */
     @Transactional
@@ -60,7 +61,9 @@ public class OAuthLoginService {
         return Optional.of(tickets.issueLogin(user.getId(), profile.provider()));
     }
 
-    public OAuthResultDTO exchange(String ticket, ClientInfo client) throws VerificationException {
+    // Νέο email: ο υποψήφιος μπαίνει αμέσως· ο εργοδότης, ή όποιος δεν έχει πλήρες όνομα, πάει στη φόρμα.
+    public OAuthResultDTO exchange(String ticket, boolean asEmployer, String language, ClientInfo client)
+            throws VerificationException {
         OAuthTickets.Ticket found = tickets.take(ticket)
                 .orElseThrow(() -> new VerificationException(Reason.OAUTH_TICKET_INVALID));
         return switch (found) {
@@ -68,6 +71,12 @@ public class OAuthLoginService {
                     authenticationService.loginWithProvider(login.userId(), login.provider(), client), null);
             case OAuthTickets.Signup signup -> {
                 ProviderProfile profile = signup.profile();
+                Optional<User> created = asEmployer ? Optional.empty()
+                        : providerSignup.candidate(profile, language, client);
+                if (created.isPresent()) {
+                    yield new OAuthResultDTO(authenticationService.loginWithProvider(created.get().getId(),
+                            profile.provider(), client), null);
+                }
                 // Νέο εισιτήριο: αυτό του URL δεν ξαναπιάνει.
                 String identityToken = tickets.issueSignup(profile);
                 yield new OAuthResultDTO(null, new OAuthSignupDTO(identityToken, profile.provider().registrationId(),

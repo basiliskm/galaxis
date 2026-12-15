@@ -223,4 +223,21 @@ class ApplicationTest {
         assertThat(hired.getStatus()).isEqualTo(ApplicationStatus.HIRED);
         assertThat(hired.getStatusChanges()).hasSize(historySize);
     }
+
+    @Test
+    void aDeletedCandidateWithdrawsAnOpenApplicationAndDeclinesAnOffer() throws Exception {
+        Application open = inInterview();
+        Application offer = offered();
+        Application hired = offered();
+        hired.acceptOffer(maria, null);
+
+        open.closeBecauseCandidateDeleted();
+        offer.closeBecauseCandidateDeleted();
+        hired.closeBecauseCandidateDeleted();
+
+        assertThat(open.getStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
+        assertThat(open.getStatusChanges().getLast().getChangedBy()).isEqualTo(maria);
+        assertThat(offer.getStatus()).isEqualTo(ApplicationStatus.DECLINED);
+        assertThat(hired.getStatus()).isEqualTo(ApplicationStatus.HIRED);
+    }
 }

@@ -6,7 +6,7 @@
     </span>
   </div>
 
-  <div class="choice-grid" [class.is-invalid]="invalid()" [class.with-icons]="showIcons()">
+  <div class="choice-grid" [class.with-icons]="showIcons()">
     @for (option of options(); track option.id) {
       <button type="button" class="opt" [attr.aria-pressed]="isOn(option.id)"
               [disabled]="!isOn(option.id) && full()" (click)="toggle(option.id)">
@@ -23,8 +23,5 @@
     }
   </div>
 
-  @if (invalid()) {
-    <div class="choice-error gx-text-danger small mt-1">{{ 'register.categoriesRequired' | t }}</div>
-  }
   <p class="visually-hidden" aria-live="polite">{{ pickedNames() }}</p>
 </fieldset>

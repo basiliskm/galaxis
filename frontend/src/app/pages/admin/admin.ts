@@ -46,6 +46,7 @@ export class AdminPage {
   private readonly error = signal<unknown>(null);
   readonly errorMessage = computed(() => (this.error() ? apiErrorMessage(this.error(), this.i18n) : null));
   readonly working = signal(false);
+  readonly confirmingDelete = signal<string | null>(null);
 
   // λογαριασμοί
   readonly role = signal<Role | null>(null);
@@ -119,6 +120,18 @@ export class AdminPage {
     this.users.update((page) =>
       page ? { ...page, content: page.content.map((u) => (u.uuid === updated.uuid ? updated : u)) } : page,
     );
+  }
+
+  deleteUser(user: User): void {
+    this.run(this.adminService.deleteUser(user.uuid), () => {
+      this.confirmingDelete.set(null);
+      this.users.update((page) =>
+        page
+          ? { ...page, content: page.content.filter((u) => u.uuid !== user.uuid), totalElements: page.totalElements - 1 }
+          : page,
+      );
+      this.notice.set({ key: 'admin.deleted', params: { name: `${user.firstname} ${user.lastname}` } });
+    });
   }
 
   setActive(user: User, active: boolean): void {

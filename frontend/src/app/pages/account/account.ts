@@ -15,7 +15,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { MessageKey } from '../../core/i18n/messages.en';
+import { avatarDataUrl, defaultAvatar } from '../../shared/avatars';
 import { adultBirthDate, birthDateBounds } from '../../shared/birth-date';
 import { CodeListValue } from '../../shared/interfaces/code-list';
 import { MAX_CANDIDATE_TECHNOLOGIES, TechnologyPick, candidateTechnologies, toPicks } from '../../shared/interfaces/technology';
@@ -50,6 +50,9 @@ export class AccountPage {
   protected readonly birthBounds = birthDateBounds();
   readonly user = this.auth.user;
   readonly candidate = computed(() => this.user()?.type === 'CANDIDATE');
+  // Λογαριασμός από Google / GitHub χωρίς κωδικό: δεν υπάρχει τωρινός για να ζητηθεί.
+  readonly firstPassword = computed(() => this.user()?.hasPassword === false);
+  readonly passwordWasSet = signal(false);
   readonly initials = computed(() => {
     const user = this.user();
     return user ? (user.firstname.charAt(0) + user.lastname.charAt(0)).toLocaleUpperCase() : '';
@@ -73,8 +76,8 @@ export class AccountPage {
     lastname: ['', [Validators.required, Validators.maxLength(100)]],
     employmentStatusId: [null as number | null],
     jobCategoryIds: [[] as number[]],
-    birthDate: ['', [Validators.required, adultBirthDate]],
-    cityId: [null as number | null, Validators.required],
+    birthDate: ['', adultBirthDate],
+    cityId: [null as number | null],
     technologies: this.fb.control<TechnologyPick[]>([], candidateTechnologies),
     githubUsername: ['', githubUsername],
   });
@@ -156,18 +159,14 @@ export class AccountPage {
     return this.i18n.name(value);
   }
 
-  technologyError(): MessageKey {
-    return this.profile.controls.technologies.hasError('level') ? 'technology.levelRequired' : 'technology.required';
-  }
-
-  categoriesInvalid(): boolean {
-    const control = this.profile.controls.jobCategoryIds;
-    return this.candidate() && control.touched && (control.value.length === 0 || control.value.length > MAX_CATEGORIES);
-  }
 
   uploadAvatar(file: File): void {
     this.start('avatar');
     this.auth.uploadAvatar(file).subscribe({ next: () => this.busy.set(null), error: (e: unknown) => this.fail('avatar', e) });
+  }
+
+  astronaut(uuid: string): string {
+    return avatarDataUrl(defaultAvatar(uuid));
   }
 
   removeAvatar(): void {
@@ -201,8 +200,7 @@ export class AccountPage {
 
   saveProfile(): void {
     const value = this.profile.getRawValue();
-    const statusMissing = this.candidate() && value.employmentStatusId === null;
-    if (this.profile.invalid || statusMissing || (this.candidate() && value.jobCategoryIds.length === 0)) {
+    if (this.profile.invalid) {
       this.profile.markAllAsTouched();
       return;
     }
@@ -213,7 +211,7 @@ export class AccountPage {
         lastname: value.lastname.trim(),
         employmentStatusId: this.candidate() ? value.employmentStatusId : null,
         jobCategoryIds: this.candidate() ? value.jobCategoryIds : [],
-        birthDate: this.candidate() ? value.birthDate : null,
+        birthDate: this.candidate() ? value.birthDate || null : null,
         cityId: this.candidate() ? value.cityId : null,
         technologies: this.candidate() ? value.technologies : [],
         githubUsername: this.candidate() ? githubValue(value.githubUsername) : null,
@@ -250,15 +248,17 @@ export class AccountPage {
   }
 
   changePassword(): void {
-    if (this.password.invalid) {
+    const first = this.firstPassword();
+    if (first ? this.password.controls.next.invalid : this.password.invalid) {
       this.password.markAllAsTouched();
       return;
     }
     const value = this.password.getRawValue();
     this.start('password');
-    this.auth.changePassword(value.currentPassword, value.next.password, value.next.confirmPassword).subscribe({
+    this.auth.changePassword(first ? null : value.currentPassword, value.next.password, value.next.confirmPassword).subscribe({
       next: () => {
         this.password.reset();
+        this.passwordWasSet.set(first);
         this.finish('password');
       },
       error: (error: unknown) => {

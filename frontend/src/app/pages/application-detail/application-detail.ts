@@ -162,7 +162,7 @@ export class ApplicationDetailPage {
         const url = URL.createObjectURL(blob);
         const link = this.document.createElement('a');
         link.href = url;
-        link.download = application.cvFileName;
+        link.download = application.cvFileName ?? 'cv.pdf';
         link.click();
         URL.revokeObjectURL(url);
       },

@@ -122,6 +122,9 @@ public class ApplicationService implements IApplicationService {
         sideOf(application, viewer);
 
         StoredFile cv = application.getCv();
+        if (cv == null) {
+            throw new EntityNotFoundException("Cv", "The CV of application " + uuid + " was deleted with the account");
+        }
         log.info("CV downloaded application={} by user={}", uuid, viewer.getUuid());
         return new CvDownload(cv.fileName(), cv.sizeBytes(), fileStorageService.load(cv.storagePath()));
     }

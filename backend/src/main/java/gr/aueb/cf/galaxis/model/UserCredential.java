@@ -30,10 +30,11 @@ public class UserCredential extends AbstractEntity {
     @JoinColumn(name = "user_id", nullable = false, unique = true, updatable = false)
     private User user;
 
-    @Column(nullable = false, unique = true, length = 30)
+    @Column(nullable = false, unique = true, length = 150)
     private String username;
 
-    @Column(name = "password_hash", nullable = false, length = 100)
+    // NULL: λογαριασμός από Google / GitHub που δεν έχει ορίσει ακόμη κωδικό.
+    @Column(name = "password_hash", length = 100)
     private String passwordHash;
 
     @Column(name = "last_login", columnDefinition = "DATETIME(6)")
@@ -84,6 +85,14 @@ public class UserCredential extends AbstractEntity {
 
     public boolean acceptsTokenIssuedAt(Instant issuedAt) {
         return tokensValidAfter == null || (issuedAt != null && !issuedAt.isBefore(tokensValidAfter));
+    }
+
+    void changeUsername(String username) {
+        this.username = User.normalizeUsername(username);
+    }
+
+    public boolean hasPassword() {
+        return passwordHash != null;
     }
 
     public void changePassword(String newPasswordHash, Instant now) {

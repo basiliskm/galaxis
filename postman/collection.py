@@ -322,15 +322,19 @@ FOLDERS = [
         step('The employer removes it', 'DELETE', '/api/account/avatar', auth=EMPLOYER, check={'avatar': None}),
         step('Only a candidate keeps a CV', 'PUT', '/api/account/cv', auth=EMPLOYER, form={'file': 'sample-cv.pdf'},
              expect=403),
-        step('A candidate keeps the astronaut of the app', 'PUT', '/api/account/avatar', auth=CANDIDATE,
-             form={'file': 'sample-logo.png'}, expect=409, code='AvatarInvalidState'),
+        step('A candidate uploads a profile picture too', 'PUT', '/api/account/avatar', auth=CANDIDATE,
+             form={'file': 'sample-logo.png'},
+             description='Every role has a photo. Without one, the screens show an astronaut of the account.'),
+        step('The candidate removes it', 'DELETE', '/api/account/avatar', auth=CANDIDATE,
+             check={'avatar': None}),
         step('Another company\'s employer cannot edit it', 'PUT', '/api/companies/{{employerCompanyId}}', auth=RECRUITER,
              expect=403, code='CompanyNotAuthorized',
              body={'name': 'Orbit {{run}}', 'sectorIds': [], 'officeCityIds': [], 'technologyIds': []}),
     ]),
-    ('11. My account', 'Every user changes their own name (a candidate also the employment status and 1 to 3 '
-                       'specialties), the password with the current one, and the email with a code sent to the NEW '
-                       'address. A new password logs out every other session and answers with a new token.', [
+    ('11. My account', 'Every user changes their own name (a candidate also an optional profile: employment '
+                       'status, up to 3 specialties, birth date, city, technologies), the password with the '
+                       'current one, and the email with a code sent to the NEW address. A new password logs out '
+                       'every other session and answers with a new token.', [
         step('Change my name', 'PUT', '/api/account', auth=EMPLOYER,
              body={'firstname': 'Eleni', 'lastname': 'Astrou', 'employmentStatusId': None, 'jobCategoryIds': []},
              check={'lastname': 'Astrou'}),
@@ -370,7 +374,8 @@ FOLDERS = [
         step('The new token works', 'GET', '/api/auth/me', auth=EMPLOYER, check={'email': 'eleni.new.{{run}}@example.com'}),
     ]),
     ('12. Administration', 'The admin searches the accounts by name, username or email, and gives or takes back the '
-                           'administrator right next to the user type. Nobody changes their own right.', [
+                           'administrator right next to the user type. Nobody changes their own right. A deactivated '
+                           'account can be deleted.', [
         step('Search the accounts', 'GET', '/api/users?q=eleni_{{run}}&page=0&size=20', auth=ADMIN,
              save={'employerUuid': 'content.0.uuid'}, check={'totalElements': 1, 'content.0.admin': False}),
         step('The employer cannot see the accounts', 'GET', '/api/users', auth=EMPLOYER, expect=403),
@@ -382,6 +387,20 @@ FOLDERS = [
         step('Take the right back', 'DELETE', '/api/users/{{employerUuid}}/admin', auth=ADMIN,
              check={'admin': False, 'type': 'RECRUITER'}),
         step('The employer is out again', 'GET', '/api/users', auth=EMPLOYER, expect=403),
+        step('A recruiter to delete', 'POST', '/api/users/recruiters', auth=ADMIN, expect=201,
+             body={'username': 'temp_{{run}}', 'email': 'temp.{{run}}@example.com', 'password': '{{password}}',
+                   'firstname': 'Temp', 'lastname': 'Recruiter', 'companyId': '{{companyId}}'},
+             save={'tempUuid': 'uuid'}),
+        step('An active account is not deleted', 'DELETE', '/api/users/{{tempUuid}}', auth=ADMIN, expect=409,
+             code='UserInvalidState', description='The admin deactivates it first.'),
+        step('Deactivate it', 'PUT', '/api/users/{{tempUuid}}/deactivate', auth=ADMIN, check={'active': False}),
+        step('Delete it', 'DELETE', '/api/users/{{tempUuid}}', auth=ADMIN, expect=204,
+             description='Its personal data, logins and files are erased. Its applications stay with the companies, '
+                         'closed and without name, email, message or CV; its job postings and actions stay with the '
+                         'company, and the screens show "Deleted user". The email and the username are free again.'),
+        step('It is gone from the accounts', 'GET', '/api/users?q=temp_{{run}}', auth=ADMIN,
+             check={'totalElements': 0}),
+        step('Deleted once', 'DELETE', '/api/users/{{tempUuid}}', auth=ADMIN, expect=404, code='UserNotFound'),
     ]),
     ('13. Salary calculator', 'Gross to net for everyone, without login, with the rates of the active tax year. The admin '
                               'keeps the rates of every year; a new year stays inactive until someone checks it and '
@@ -417,8 +436,9 @@ FOLDERS = [
         step('A ticket that is not valid', 'POST', '/api/auth/oauth/ticket', body={'ticket': 'no-such-ticket'},
              expect=400, code='OAUTH_TICKET_INVALID',
              description='After Google or GitHub the browser lands on /oauth#ticket=..., and the screen trades the '
-                         'ticket here once, within 2 minutes: a known user gets the JWT, a new email the sign-up '
-                         'details and an identityToken.'),
+                         'ticket here once, within 2 minutes: a known user gets the JWT, and so does a new email, '
+                         'which becomes a candidate with the email as username. With employer=true, or without a '
+                         'first and last name from the provider, it gets the sign-up details and an identityToken.'),
         step('A sign-up needs the email code or Google / GitHub', 'POST', '/api/auth/register', expect=400,
              code='VALIDATION_ERROR',
              body={'username': 'nobody_oauth', 'email': 'nobody_oauth@example.com', 'password': '{{password}}',

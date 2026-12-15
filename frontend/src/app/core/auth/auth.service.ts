@@ -1,7 +1,8 @@
 import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { jwtDecode } from 'jwt-decode';
-import { Observable, map, tap } from 'rxjs';
+import { Observable, filter, map, switchMap, take, takeWhile, tap, timer } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import {
@@ -24,6 +25,7 @@ export const USER_STORAGE_KEY = 'gx.user';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly apiUrl = `${environment.apiUrl}/auth`;
   private readonly accountUrl = `${environment.apiUrl}/account`;
 
@@ -61,12 +63,13 @@ export class AuthService {
     return `${this.apiUrl}/oauth2/authorization/${provider}`;
   }
 
-  // Το εισιτήριο της επιστροφής: γνωστός χρήστης → συνδέεται εδώ· νέος → τα στοιχεία της εγγραφής.
-  exchangeOAuthTicket(ticket: string): Observable<OAuthResult> {
-    return this.http.post<OAuthResult>(`${this.apiUrl}/oauth/ticket`, { ticket }).pipe(
+  // Το εισιτήριο της επιστροφής: γνωστός ή νέος υποψήφιος → συνδέεται εδώ· εργοδότης ή χωρίς πλήρες όνομα → η φόρμα.
+  exchangeOAuthTicket(ticket: string, employer = false, language?: 'el' | 'en'): Observable<OAuthResult> {
+    return this.http.post<OAuthResult>(`${this.apiUrl}/oauth/ticket`, { ticket, employer, language }).pipe(
       tap((result) => {
         if (result.login) {
           this.signIn(result.login);
+          this.awaitPhoto(result.login.user);
         }
       }),
     );
@@ -113,7 +116,7 @@ export class AuthService {
   }
 
   // Οι άλλες συσκευές αποσυνδέονται· αυτή κρατά το νέο token.
-  changePassword(currentPassword: string, password: string, confirmPassword: string): Observable<User> {
+  changePassword(currentPassword: string | null, password: string, confirmPassword: string): Observable<User> {
     return this.http
       .put<AuthResponse>(`${this.accountUrl}/password`, { currentPassword, password, confirmPassword })
       .pipe(
@@ -141,6 +144,29 @@ export class AuthService {
   private store(user: User): void {
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
     this.currentUser.set(user);
+  }
+
+  // Η φωτογραφία ενός νέου λογαριασμού κατεβαίνει στον server λίγο μετά τη σύνδεση.
+  private awaitPhoto(user: User): void {
+    if (user.avatar) {
+      return;
+    }
+    timer(PHOTO_RETRY_MS, PHOTO_RETRY_MS)
+      .pipe(
+        take(PHOTO_RETRIES),
+        filter(() => !!this.token() && this.currentUser()?.uuid === user.uuid),
+        switchMap(() => this.http.get<User>(`${this.apiUrl}/me`)),
+        takeWhile((fresh) => !fresh.avatar, true),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (fresh) => {
+          if (fresh.avatar && this.currentUser()?.uuid === fresh.uuid) {
+            this.store(fresh);
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   // Φέρνει ξανά τον χρήστη, π.χ. όταν ο admin εγκρίνει την εταιρεία του.
@@ -204,6 +230,9 @@ export class AuthService {
     this.currentUser.set(null);
   }
 }
+
+export const PHOTO_RETRY_MS = 1500;
+const PHOTO_RETRIES = 5;
 
 export const SESSION_CALL = new HttpContextToken<boolean>(() => false);
 

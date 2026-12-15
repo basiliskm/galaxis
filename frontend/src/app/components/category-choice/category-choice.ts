@@ -19,7 +19,6 @@ export interface CategoryOption {
 export class CategoryChoice {
   readonly options = input.required<CategoryOption[]>();
   readonly max = input(3);
-  readonly invalid = input(false);
   readonly legendId = input('category-choice');
   readonly label = input<MessageKey>('register.jobCategories');
   readonly showIcons = input(true);

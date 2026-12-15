@@ -19,8 +19,14 @@
         </h1>
         <div class="text-body-secondary">{{ app.companyName }}</div>
         <div class="mt-2">
-          <strong>{{ app.candidate.fullName }}</strong>
-          <span class="text-body-secondary"> · {{ app.candidateEmail }}</span>
+          @if (app.candidate.fullName; as name) {
+            <strong>{{ name }}</strong>
+          } @else {
+            <strong class="text-body-secondary">{{ 'user.deleted' | t }}</strong>
+          }
+          @if (app.candidateEmail; as email) {
+            <span class="text-body-secondary"> · {{ email }}</span>
+          }
           @if (app.candidateCity; as city) {
             <span class="text-body-secondary"> · {{ cityName(city) }}</span>
           }
@@ -138,7 +144,7 @@
                   <span class="gx-badge gx-status-{{ change.toStatus }}">{{ 'appStatus.' + change.toStatus | t }}</span>
                   <span class="small text-body-secondary">
                     {{ change.changedAt | gxDate: true }} ·
-                    {{ change.changedBy ? ('application.by' | t: { name: change.changedBy.fullName }) : ('application.bySystem' | t) }}
+                    {{ change.changedBy ? ('application.by' | t: { name: change.changedBy.fullName ?? ('user.deleted' | t) }) : ('application.bySystem' | t) }}
                   </span>
                 </div>
                 @if (systemNote(app.history, $index); as note) {
@@ -182,11 +188,15 @@
       <section class="card">
         <div class="card-body">
           <h2 class="h5">{{ 'application.cv' | t }}</h2>
-          <button type="button" class="btn btn-outline-gx d-flex align-items-center gap-2 mb-3" (click)="downloadCv()">
-            <span class="material-symbols-outlined">download</span>
-            {{ 'application.download' | t }}
-            <span class="small text-body-secondary">({{ app.cvFileName }})</span>
-          </button>
+          @if (app.cvFileName; as fileName) {
+            <button type="button" class="btn btn-outline-gx d-flex align-items-center gap-2 mb-3" (click)="downloadCv()">
+              <span class="material-symbols-outlined">download</span>
+              {{ 'application.download' | t }}
+              <span class="small text-body-secondary">({{ fileName }})</span>
+            </button>
+          } @else {
+            <p class="text-body-secondary">{{ 'application.cvDeleted' | t }}</p>
+          }
           <h2 class="h5">{{ 'application.coverLetter' | t }}</h2>
           @if (app.coverLetter) {
             <p class="gx-prewrap mb-0">{{ app.coverLetter }}</p>

@@ -69,7 +69,8 @@ public class AccountRestController {
     }
 
     @Operation(summary = "Change the password",
-            description = "Needs the current password. Every other session is logged out; the answer carries a new "
+            description = "Needs the current password, except for the first password of an account made with Google "
+                    + "or GitHub (hasPassword false). Every other session is logged out; the answer carries a new "
                     + "token for this one.",
             responses = {
             @ApiResponse(responseCode = "200", description = "A new token"),
@@ -112,20 +113,18 @@ public class AccountRestController {
         return ResponseEntity.ok(authenticationService.changeEmail(viewer, dto, ClientInfo.of(request)));
     }
 
-    @Operation(summary = "Upload a profile picture (not for a candidate, who has the app's astronaut)",
+    @Operation(summary = "Upload a profile picture",
             description = "PNG, JPEG or WebP, at most 2 MB; the type is checked from the file's first bytes. "
                     + "The answer's avatar is the file name under GET /api/images/{name}.",
             responses = {
             @ApiResponse(responseCode = "200", description = "The account with the new picture"),
             @ApiResponse(responseCode = "400", description = "Not an image, or too large",
-                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
-            @ApiResponse(responseCode = "409", description = "A candidate cannot change their picture",
                     content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
     })
     @PutMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<UserReadOnlyDTO> changeAvatar(@RequestPart("file") MultipartFile file,
                                                         @AuthenticationPrincipal User viewer)
-            throws EntityNotFoundException, EntityInvalidArgumentException, EntityInvalidStateException {
+            throws EntityNotFoundException, EntityInvalidArgumentException {
         return ResponseEntity.ok(accountService.changeAvatar(viewer, file));
     }
 

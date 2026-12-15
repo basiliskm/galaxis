@@ -40,15 +40,10 @@ public class AccountService implements IAccountService {
     private final Clock clock;
 
     @Override
-    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class,
-            EntityInvalidStateException.class })
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class })
     public UserReadOnlyDTO changeAvatar(User viewer, MultipartFile file)
-            throws EntityNotFoundException, EntityInvalidArgumentException, EntityInvalidStateException {
+            throws EntityNotFoundException, EntityInvalidArgumentException {
         User user = me(viewer);
-        // Ο υποψήφιος έχει τον αστροναύτη που του δίνει η εφαρμογή· ο έλεγχος πριν γραφτεί το αρχείο.
-        if (user.getType() == Role.CANDIDATE) {
-            throw new EntityInvalidStateException("Avatar", "A candidate's picture is the astronaut the app gives them");
-        }
         user.changeAvatar(uploadedFiles.replaceImage(user.getAvatarPath(), file, "Avatar"));
         log.info("Avatar changed for {}", user.getUuid());
         return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));
@@ -109,10 +104,11 @@ public class AccountService implements IAccountService {
         user.changeName(normalizeName(dto.firstname()), normalizeName(dto.lastname()));
         if (user.getType() == Role.CANDIDATE) {
             List<Long> categoryIds = dto.jobCategoryIds() == null ? List.of() : dto.jobCategoryIds().stream().distinct().toList();
-            if (categoryIds.isEmpty() || categoryIds.size() > User.MAX_JOB_CATEGORIES) {
-                throw new EntityInvalidArgumentException("JobCategory", "A candidate has 1 to 3 specialties");
+            // Όλα τα στοιχεία του προφίλ είναι προαιρετικά· ό,τι δόθηκε όμως ελέγχεται.
+            if (categoryIds.size() > User.MAX_JOB_CATEGORIES) {
+                throw new EntityInvalidArgumentException("JobCategory", "A candidate has at most 3 specialties");
             }
-            CodeListValue status = value(dto.employmentStatusId(), CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus",
+            CodeListValue status = dto.employmentStatusId() == null ? null : value(dto.employmentStatusId(), CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus",
                     user.getEmploymentStatus() == null ? List.of() : List.of(user.getEmploymentStatus()));
             List<CodeListValue> categories = new ArrayList<>();
             for (Long id : categoryIds) {
@@ -121,18 +117,15 @@ public class AccountService implements IAccountService {
             user.changeProfile(status, categories);
 
             // Η ηλικία ελέγχεται μόνο σε νέα ημερομηνία: μια παλιά σωστή δεν γίνεται λάθος με τα χρόνια.
-            if (!Objects.equals(dto.birthDate(), user.getBirthDate())
+            if (dto.birthDate() != null && !Objects.equals(dto.birthDate(), user.getBirthDate())
                     && !User.isOfAllowedAge(dto.birthDate(), LocalDate.now(clock))) {
                 throw new EntityInvalidArgumentException("BirthDate",
                         "A candidate must be " + User.MIN_AGE + " or older");
             }
-            CodeListValue city = value(dto.cityId(), CodeLists.CITY, "City",
+            CodeListValue city = dto.cityId() == null ? null : value(dto.cityId(), CodeLists.CITY, "City",
                     user.getCity() == null ? List.of() : List.of(user.getCity()));
             List<TechnologySkill> skills = technologyChoices.skills(dto.technologies(), true,
                     user.getTechnologies().stream().map(UserTechnology::getTechnology).toList());
-            if (skills.isEmpty()) {
-                throw new EntityInvalidArgumentException("Technology", "Choose at least one technology");
-            }
             user.changePersonalDetails(dto.birthDate(), city);
             user.changeTechnologies(skills);
             user.changeGithubUsername(dto.githubUsername());

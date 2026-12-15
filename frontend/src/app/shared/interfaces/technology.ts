@@ -41,7 +41,6 @@ export function toPicks(skills: readonly TechnologySkill[] | null | undefined): 
 // Του υποψηφίου: τουλάχιστον μία, η καθεμιά με βαθμό.
 export function candidateTechnologies(control: AbstractControl<TechnologyPick[]>): ValidationErrors | null {
   const picks = control.value ?? [];
-  if (picks.length === 0) return { required: true };
   if (picks.length > MAX_CANDIDATE_TECHNOLOGIES) return { max: true };
   return picks.some((pick) => pick.level == null) ? { level: true } : null;
 }

@@ -33,12 +33,31 @@ class UserJobCategoriesTest {
     }
 
     @Test
-    void noneOrMoreThanThreeAreRefused() {
-        assertThatThrownBy(() -> maria.changeProfile(fullTime, List.of()))
-                .isInstanceOf(IllegalArgumentException.class);
+    void moreThanThreeAreRefused() {
         assertThatThrownBy(() -> maria.changeProfile(fullTime, List.of(backend, frontend, mobile, devops)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(maria.getJobCategories()).isEmpty();
+    }
+
+    @Test
+    void everythingInTheProfileIsOptional() {
+        maria.changeProfile(fullTime, List.of(backend));
+
+        maria.changeProfile(null, List.of());
+
+        assertThat(maria.getJobCategories()).isEmpty();
+        assertThat(maria.getEmploymentStatus()).isNull();
+    }
+
+    @Test
+    void aUsernameThatIsTheEmailFollowsANewEmail() {
+        User grace = new User("grace@gmail.com", "grace@gmail.com", "x", "Grace", "Hopper", Role.CANDIDATE);
+
+        grace.changeEmail("Grace.Hopper@outlook.com");
+        maria.changeEmail("maria.p@example.com");
+
+        assertThat(grace.getUsername()).isEqualTo("grace.hopper@outlook.com");
+        assertThat(maria.getUsername()).isEqualTo("maria");
     }
 
     @Test

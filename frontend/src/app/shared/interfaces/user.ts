@@ -25,6 +25,8 @@ export interface User {
   cvSizeBytes?: number | null;
   // Μόνο υποψήφιοι: https://github.com/<githubUsername>.
   githubUsername?: string | null;
+  // false: λογαριασμός από Google / GitHub χωρίς κωδικό· ο πρώτος ορίζεται χωρίς τον τωρινό.
+  hasPassword?: boolean;
 }
 
 export interface AccountUpdate {
@@ -47,7 +49,8 @@ export interface UserCompany {
 
 export interface UserSummary {
   uuid: string;
-  fullName: string;
+  // κενό: ο λογαριασμός έχει διαγραφεί
+  fullName: string | null;
 }
 
 export interface AuthResponse {
@@ -61,10 +64,10 @@ export interface SignupRequest {
   email: string;
   firstname: string;
   lastname: string;
-  employmentStatusId: number;
+  employmentStatusId: number | null;
   jobCategoryIds: number[];
-  birthDate: string;
-  cityId: number;
+  birthDate: string | null;
+  cityId: number | null;
   technologies: TechnologyPick[];
   githubUsername?: string | null;
   language: 'el' | 'en';

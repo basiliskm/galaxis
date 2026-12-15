@@ -69,11 +69,11 @@ describe('AccountPage', () => {
     expect(element.querySelector('app-category-choice')).toBeTruthy();
   });
 
-  it('puts the CV first and no photo for a candidate, and the photo for the others', () => {
+  it('puts the CV first for a candidate, and the photo for everyone, with the astronaut until there is one', () => {
     const candidate = render(STEF).element;
     const sections = Array.from(candidate.querySelectorAll('section')).map((section) => section.getAttribute('aria-labelledby'));
     expect(sections.slice(0, 2)).toEqual(['account-cv', 'account-details']);
-    expect(candidate.querySelector('app-image-upload')).toBeNull();
+    expect(candidate.querySelector('app-image-upload img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
 
     const recruiter = render({ ...STEF, type: 'RECRUITER' }).element;
     expect(recruiter.querySelector('app-image-upload')).toBeTruthy();
@@ -121,13 +121,18 @@ describe('AccountPage', () => {
     expect(auth.updateAccount).toHaveBeenCalledTimes(2);
   });
 
-  it('does not save a candidate without specialties', () => {
+  it('saves a candidate with an empty profile: only the names are needed', () => {
     const { page, auth } = render(STEF);
-    page.profile.controls.jobCategoryIds.setValue([]);
+    page.profile.patchValue({ employmentStatusId: null, jobCategoryIds: [], birthDate: '', cityId: null, technologies: [] });
     page.saveProfile();
 
-    expect(auth.updateAccount).not.toHaveBeenCalled();
-    expect(page.categoriesInvalid()).toBe(true);
+    expect(auth.updateAccount).toHaveBeenCalledWith(expect.objectContaining({
+      employmentStatusId: null, jobCategoryIds: [], birthDate: null, cityId: null, technologies: [],
+    }));
+
+    page.profile.controls.lastname.setValue('');
+    page.saveProfile();
+    expect(auth.updateAccount).toHaveBeenCalledTimes(1);
   });
 
   it('changes the email through the code sent to the new address', () => {
@@ -160,6 +165,27 @@ describe('AccountPage', () => {
     expect(page.password.controls.currentPassword.hasError('server')).toBe(true);
     expect(element.querySelector('#currentPassword + .invalid-feedback')?.textContent).toContain('The current password is not right');
     expect(element.querySelector('.alert-danger')).toBeNull();
+  });
+
+  it('sets the first password of a Google or GitHub account without asking for a current one', () => {
+    const user = signal<User>({ ...STEF, hasPassword: false });
+    const changePassword = vi.fn(() => {
+      user.set({ ...STEF, hasPassword: true });
+      return of(user());
+    });
+    const { page, fixture, element, auth } = render(STEF, { user, changePassword });
+
+    expect(element.querySelector('#account-password')?.textContent).toContain('Set a password');
+    expect(element.querySelector('#currentPassword')).toBeNull();
+    page.password.controls.next.setValue({ password: 'First#1234', confirmPassword: 'First#1234' });
+    page.changePassword();
+    fixture.detectChanges();
+
+    expect(auth.changePassword).toHaveBeenCalledWith(null, 'First#1234', 'First#1234');
+    expect(element.querySelector('.account-password [role=status]')?.textContent).toContain('Your password is set.');
+    // Από εδώ και πέρα ο τωρινός κωδικός ζητείται κανονικά.
+    expect(element.querySelector('#account-password')?.textContent).toContain('Password');
+    expect(element.querySelector('#currentPassword')).toBeTruthy();
   });
 
   it('does not send a new password that breaks the rules or does not match', () => {

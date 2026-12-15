@@ -19,7 +19,7 @@ public record ApplicationReadOnlyDTO(
         String status,
         String coverLetter,
         String cvFileName,
-        long cvSizeBytes,
+        Long cvSizeBytes,
         List<StatusChangeDTO> history,
         List<InterviewReadOnlyDTO> interviews,
         List<String> availableActions,

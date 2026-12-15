@@ -73,7 +73,8 @@ public record WelcomeMail(String subject, String html, String text) {
         String since = today.format(greek ? EL_DATE : EN_DATE);
         String subject = words.get("subject").formatted(event.firstname());
         String headline = words.get("headline").formatted(event.firstname());
-        String specialty = String.join(", ", event.specialties());
+        // Οι ειδικότητες είναι προαιρετικές: χωρίς αυτές, μια παύλα.
+        String specialty = event.specialties().isEmpty() ? "—" : String.join(", ", event.specialties());
         String specialtyLabel = words.get(event.specialties().size() == 1 ? "specialtyLabel" : "specialtiesLabel");
 
         Map<String, String> values = new HashMap<>();

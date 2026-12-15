@@ -73,6 +73,9 @@ class OAuthRedirectIntegrationTest {
         mockMvc.perform(get("/api/auth/oauth2/code/google").param("code", "x").param("state", "forged"))
                 .andExpect(status().isFound())
                 .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
+                        .isEqualTo("http://localhost:4200/oauth#error=failed&provider=google"));
+        mockMvc.perform(get("/api/auth/oauth2/code/unknown").param("code", "x").param("state", "forged"))
+                .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl())
                         .isEqualTo("http://localhost:4200/oauth#error=failed"));
     }
 

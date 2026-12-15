@@ -3,7 +3,6 @@ package gr.aueb.cf.galaxis.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
@@ -27,16 +26,14 @@ public record CandidateSignupDTO(
         @NotBlank @Size(max = 100)
         String lastname,
 
-        @NotNull
         Long employmentStatusId,
 
-        @NotEmpty @Size(max = 3)
+        @Size(max = 3)
         List<@NotNull Long> jobCategoryIds,
-        @NotNull @Past
+        @Past
         LocalDate birthDate,
-        @NotNull
         Long cityId,
-        @NotEmpty @Size(max = 20)
+        @Size(max = 20)
         List<@NotNull @Valid TechnologySkillInsertDTO> technologies,
 
         @Size(max = GitHubRule.MAX_LENGTH)

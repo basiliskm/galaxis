@@ -110,6 +110,18 @@
                       <td class="text-end text-nowrap">
                         @if (isMe(user)) {
                           <span class="small text-body-secondary">{{ 'admin.you' | t }}</span>
+                        } @else if (confirmingDelete() === user.uuid) {
+                          <button type="button" class="btn btn-sm btn-danger" [disabled]="working()"
+                                  [title]="'admin.confirmDelete' | t"
+                                  [attr.aria-label]="('admin.confirmDelete' | t) + ': ' + user.firstname + ' ' + user.lastname"
+                                  (click)="deleteUser(user)">
+                            <span class="material-symbols-outlined" aria-hidden="true">delete_forever</span>
+                          </button>
+                          <button type="button" class="btn btn-sm btn-outline-secondary ms-1"
+                                  [title]="'common.cancel' | t" [attr.aria-label]="'common.cancel' | t"
+                                  (click)="confirmingDelete.set(null)">
+                            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                          </button>
                         } @else {
                           @if (user.type) {
                             @let adminKey = user.admin ? 'admin.revokeAdmin' : 'admin.grantAdmin';
@@ -136,6 +148,12 @@
                                     [attr.aria-label]="('admin.activate' | t) + ': ' + user.firstname + ' ' + user.lastname"
                                     (click)="setActive(user, true)">
                               <span class="material-symbols-outlined" aria-hidden="true">person_check</span>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger ms-1" [disabled]="working()"
+                                    [title]="'admin.delete' | t"
+                                    [attr.aria-label]="('admin.deleteAccount' | t) + ': ' + user.firstname + ' ' + user.lastname"
+                                    (click)="confirmingDelete.set(user.uuid)">
+                              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                             </button>
                           }
                         }

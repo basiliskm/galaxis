@@ -17,6 +17,8 @@ public interface IFileStorageService {
 
     String storeImage(MultipartFile file, String field) throws EntityInvalidArgumentException;
 
+    String storeImage(byte[] content, String field) throws EntityInvalidArgumentException;
+
     StoredImage loadImage(String name) throws EntityNotFoundException;
 
     record StoredImage(Resource resource, String contentType) {

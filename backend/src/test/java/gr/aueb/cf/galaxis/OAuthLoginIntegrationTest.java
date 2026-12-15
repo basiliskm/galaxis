@@ -24,6 +24,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -64,8 +65,12 @@ class OAuthLoginIntegrationTest {
     }
 
     private ResultActions exchange(String ticket) throws Exception {
+        return exchange(ticket, false);
+    }
+
+    private ResultActions exchange(String ticket, boolean employer) throws Exception {
         return mockMvc.perform(post("/api/auth/oauth/ticket").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"ticket\": \"%s\"}".formatted(ticket)));
+                .content("{\"ticket\": \"%s\", \"employer\": %s, \"language\": \"el\"}".formatted(ticket, employer)));
     }
 
     private ResultActions register(String username, String email, String password, String verificationToken,
@@ -97,11 +102,81 @@ class OAuthLoginIntegrationTest {
     }
 
     @Test
-    void aNewEmailSignsUpWithoutAnEmailCodeOrAPasswordAndIsLoggedInRightAfter() throws Exception {
+    void aNewEmailBecomesACandidateAtOnceWithTheEmailAsUsername() throws Exception {
+        String email = unique("grace") + "@gmail.com";
+        String subject = "google-" + email;
+        String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Grace", "Hopper",
+                null, "https://lh3.googleusercontent.com/a/photo=s96-c")).orElseThrow();
+
+        exchange(ticket).andExpect(status().isOk())
+                .andExpect(jsonPath("$.signup").doesNotExist())
+                .andExpect(jsonPath("$.login.token").isNotEmpty())
+                .andExpect(jsonPath("$.login.user.username").value(email))
+                .andExpect(jsonPath("$.login.user.email").value(email))
+                .andExpect(jsonPath("$.login.user.type").value("CANDIDATE"))
+                .andExpect(jsonPath("$.login.user.jobCategories.length()").value(0));
+        assertThat(identities(subject)).isOne();
+
+        // Την επόμενη φορά ο ίδιος λογαριασμός Google μπαίνει στον ίδιο χρήστη.
+        String again = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Grace", "Hopper",
+                null, null)).orElseThrow();
+        exchange(again).andExpect(status().isOk()).andExpect(jsonPath("$.login.user.username").value(email));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_details WHERE email = ?", Integer.class, email)).isOne();
+    }
+
+    @Test
+    void anAccountFromGoogleSetsItsFirstPasswordWithoutACurrentOneAndThenLogsInWithIt() throws Exception {
+        String email = unique("linus") + "@gmail.com";
+        String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, "google-" + email, email, "Linus",
+                "Torvalds", null, null)).orElseThrow();
+        String token = "Bearer " + JsonPath.read(exchange(ticket).andExpect(status().isOk())
+                .andExpect(jsonPath("$.login.user.hasPassword").value(false))
+                .andReturn().getResponse().getContentAsString(), "$.login.token");
+        assertThat(jdbc.queryForObject("SELECT c.password_hash IS NULL FROM user_credentials c JOIN user_details d "
+                + "ON d.user_id = c.user_id WHERE d.email = ?", Boolean.class, email)).isTrue();
+        // Κανένας κωδικός δεν ανοίγει έναν λογαριασμό χωρίς κωδικό.
+        login(email, "Anything1!").andExpect(status().isUnauthorized());
+
+        String fresh = JsonPath.read(password(token, null, "First123!").andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.hasPassword").value(true))
+                .andReturn().getResponse().getContentAsString(), "$.token");
+        login(email, "First123!").andExpect(status().isOk()).andExpect(jsonPath("$.user.hasPassword").value(true));
+
+        // Από εδώ και πέρα ο τωρινός κωδικός ζητείται κανονικά.
+        password("Bearer " + fresh, null, "Second123!").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CurrentPasswordInvalidArgument"));
+        password("Bearer " + fresh, "First123!", "Second123!").andExpect(status().isOk());
+    }
+
+    private ResultActions login(String username, String password) throws Exception {
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\": %s, \"password\": %s}".formatted(json(username), json(password))));
+    }
+
+    private ResultActions password(String token, String current, String next) throws Exception {
+        return mockMvc.perform(put("/api/account/password").header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\": %s, \"password\": %s, \"confirmPassword\": %s}"
+                        .formatted(json(current), json(next), json(next))));
+    }
+
+    @Test
+    void anEmployerGoesToTheFormBecauseTheCompanyIsNeeded() throws Exception {
+        String email = unique("hr") + "@gmail.com";
+        String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, "google-" + email, email, "Hedy",
+                "Lamarr", null, null)).orElseThrow();
+        exchange(ticket, true).andExpect(status().isOk())
+                .andExpect(jsonPath("$.login").doesNotExist())
+                .andExpect(jsonPath("$.signup.email").value(email));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM user_details WHERE email = ?", Integer.class, email)).isZero();
+    }
+
+    @Test
+    void withoutALastNameTheFormOpensAndNeedsNoEmailCodeOrPassword() throws Exception {
         String username = unique("ada");
         String email = username + "@gmail.com";
         String subject = "google-" + username;
-        String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Ada", "Lovelace", null))
+        String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Ada", null, null, null))
                 .orElseThrow();
 
         String signup = exchange(ticket).andExpect(status().isOk())
@@ -122,6 +197,8 @@ class OAuthLoginIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value(username.toLowerCase()));
         assertThat(identities(subject)).isOne();
+        assertThat(jdbc.queryForObject("SELECT c.password_hash IS NULL FROM user_credentials c JOIN user_details d "
+                + "ON d.user_id = c.user_id WHERE d.email = ?", Boolean.class, email)).isTrue();
 
         // Το ίδιο εισιτήριο φέρνει τώρα το login, μία φορά.
         exchange(identityToken).andExpect(status().isOk())
@@ -131,7 +208,7 @@ class OAuthLoginIntegrationTest {
         exchange(identityToken).andExpect(status().isBadRequest());
 
         // Από εδώ και πέρα ο ίδιος λογαριασμός Google μπαίνει κατευθείαν.
-        String again = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Ada", "Lovelace", null))
+        String again = oauth.resolve(new ProviderProfile(IdentityProvider.GOOGLE, subject, email, "Ada", "Lovelace", null, null))
                 .orElseThrow();
         exchange(again).andExpect(status().isOk()).andExpect(jsonPath("$.login.user.username").value(username.toLowerCase()));
         assertThat(jdbc.queryForObject("SELECT last_login IS NOT NULL FROM user_identities WHERE subject = ?",
@@ -142,7 +219,7 @@ class OAuthLoginIntegrationTest {
     void aVerifiedEmailThatIsAlreadyRegisteredLinksTheAccountOnItsOwn() throws Exception {
         String subject = "github-" + unique("basil");
         String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GITHUB, subject, "basiliskm@example.com",
-                "Basil", null, "basiliskm")).orElseThrow();
+                "Basil", null, "basiliskm", null)).orElseThrow();
 
         exchange(ticket).andExpect(status().isOk())
                 .andExpect(jsonPath("$.login.user.username").value("basiliskm"));
@@ -156,7 +233,7 @@ class OAuthLoginIntegrationTest {
     void aSignupThroughGitHubSuggestsItsUsernameForTheGitHubField() throws Exception {
         String username = unique("mona");
         String ticket = oauth.resolve(new ProviderProfile(IdentityProvider.GITHUB, "github-" + username,
-                username + "@github.com", "Mona", null, "mona-" + username)).orElseThrow();
+                username + "@github.com", "Mona", null, "mona-" + username, null)).orElseThrow();
         exchange(ticket).andExpect(status().isOk())
                 .andExpect(jsonPath("$.signup.provider").value("github"))
                 .andExpect(jsonPath("$.signup.githubUsername").value("mona-" + username));
@@ -164,7 +241,7 @@ class OAuthLoginIntegrationTest {
 
     @Test
     void withoutAVerifiedEmailNobodyIsLoggedIn() {
-        assertThat(oauth.resolve(new ProviderProfile(IdentityProvider.GITHUB, unique("gh"), null, "No", "Email", null)))
+        assertThat(oauth.resolve(new ProviderProfile(IdentityProvider.GITHUB, unique("gh"), null, "No", "Email", null, null)))
                 .isEmpty();
     }
 

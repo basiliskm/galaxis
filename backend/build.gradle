@@ -55,4 +55,6 @@ dependencies {
 
 tasks.named('test', Test) {
     useJUnitPlatform()
+    // Τα tests δεν κατεβάζουν φωτογραφίες από Gravatar / Google / GitHub.
+    systemProperty 'app.profile-photos.enabled', 'false'
 }

@@ -65,6 +65,7 @@ public class UserService implements IUserService {
     private final VerificationService verificationService;
     private final PasswordEncoder passwordEncoder;
     private final Mapper mapper;
+    private final AccountEraser accountEraser;
     private final ApplicationEventPublisher events;
     private final TechnologyChoices technologyChoices;
     private final Clock clock;
@@ -117,6 +118,8 @@ public class UserService implements IUserService {
             oauthLoginService.signedUp(dto.identityToken(), identity, user);
         }
         loginHistory.record(user, LoginEvent.SIGNUP, client);
+        events.publishEvent(new ProfilePhotoWanted(user.getUuid(), user.getEmail(),
+                identity == null ? null : identity.pictureUrl()));
         // Το email καλωσορίσματος φεύγει μετά το commit, από τον WelcomeMailer.
         events.publishEvent(new CandidateRegistered(user.getUuid(), user.getEmail(), user.getFirstname(),
                 user.getUsername(),
@@ -153,6 +156,8 @@ public class UserService implements IUserService {
                 city, dto.website()));
         recruiterProfileRepository.save(new RecruiterProfile(user, company, true));
         loginHistory.record(user, LoginEvent.SIGNUP, client);
+        events.publishEvent(new ProfilePhotoWanted(user.getUuid(), user.getEmail(),
+                identity == null ? null : identity.pictureUrl()));
 
         log.info("Employer registered uuid={} company id={}", user.getUuid(), company.getId());
         return mapper.mapToUserReadOnlyDTO(user);
@@ -169,10 +174,9 @@ public class UserService implements IUserService {
         return null;
     }
 
-    // Χωρίς κωδικό (εγγραφή με πάροχο): ένας τυχαίος που κανείς δεν ξέρει. Αν τον θελήσει, ο χρήστης
-    // ορίζει δικό του με το «Ξέχασες τον κωδικό;». (Το BCrypt δέχεται ως 72 bytes: ένα UUID είναι 36.)
+    // Χωρίς κωδικό (εγγραφή με πάροχο): ο χρήστης ορίζει τον πρώτο του από τον λογαριασμό.
     private String passwordHash(String password) {
-        return passwordEncoder.encode(password != null ? password : UUID.randomUUID().toString());
+        return password == null ? null : passwordEncoder.encode(password);
     }
 
     @Override
@@ -190,6 +194,7 @@ public class UserService implements IUserService {
         User user = userRepository.save(new User(dto.username(), dto.email(), passwordEncoder.encode(dto.password()),
                 dto.firstname(), dto.lastname(), Role.RECRUITER));
         recruiterProfileRepository.save(new RecruiterProfile(user, company, first));
+        events.publishEvent(new ProfilePhotoWanted(user.getUuid(), user.getEmail(), null));
 
         log.info("Recruiter created uuid={} company id={} hr={}", user.getUuid(), company.getId(), first);
         return mapper.mapToUserReadOnlyDTO(user);
@@ -298,9 +303,7 @@ public class UserService implements IUserService {
     @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class })
     public UserReadOnlyDTO setAdmin(UUID uuid, boolean admin, User actor)
             throws EntityNotFoundException, EntityInvalidArgumentException {
-        User user = userRepository.findByUuid(uuid)
-                .filter(found -> !found.isSystem())
-                .orElseThrow(() -> new EntityNotFoundException("User", "User " + uuid + " not found"));
+        User user = findAccount(uuid);
 
         // Ο admin δεν αλλάζει το δικό του δικαίωμα, ώστε να μένει πάντα τουλάχιστον ένας.
         if (user.equals(actor)) {
@@ -323,9 +326,7 @@ public class UserService implements IUserService {
     @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidArgumentException.class })
     public UserReadOnlyDTO setActive(UUID uuid, boolean active, User actor)
             throws EntityNotFoundException, EntityInvalidArgumentException {
-        User user = userRepository.findByUuid(uuid)
-                .filter(found -> !found.isSystem())
-                .orElseThrow(() -> new EntityNotFoundException("User", "User " + uuid + " not found"));
+        User user = findAccount(uuid);
 
         if (!active && user.equals(actor)) {
             throw new EntityInvalidArgumentException("User", "You cannot deactivate your own account");
@@ -342,6 +343,24 @@ public class UserService implements IUserService {
         }
         log.info("User uuid={} active={} by admin uuid={}", uuid, active, actor.getUuid());
         return mapper.mapToUserReadOnlyDTO(user);
+    }
+
+    @Override
+    @Transactional(rollbackFor = { EntityNotFoundException.class, EntityInvalidStateException.class })
+    public void deleteUser(UUID uuid, User actor) throws EntityNotFoundException, EntityInvalidStateException {
+        User user = findAccount(uuid);
+        // Πρώτα απενεργοποίηση: έτσι ισχύουν ήδη οι κανόνες της (όχι ο εαυτός του, όχι ο τελευταίος Head of HR).
+        if (user.isActive() || user.equals(actor)) {
+            throw new EntityInvalidStateException("User", "Deactivate the account before deleting it");
+        }
+        accountEraser.erase(user, actor);
+        log.info("User uuid={} deleted by admin uuid={}", uuid, actor.getUuid());
+    }
+
+    private User findAccount(UUID uuid) throws EntityNotFoundException {
+        return userRepository.findByUuid(uuid)
+                .filter(found -> !found.isSystem() && !found.isDeleted())
+                .orElseThrow(() -> new EntityNotFoundException("User", "User " + uuid + " not found"));
     }
 
     // Μια εταιρεία γράφεται μία φορά. Ίδιο ΑΦΜ, ή ίδιο όνομα χωρίς ΑΦΜ (παλιά εταιρεία): ο λογαριασμός
@@ -385,20 +404,18 @@ public class UserService implements IUserService {
             throws EntityAlreadyExistsException, EntityInvalidArgumentException {
         ensureUsernameIsFree(username);
         ensureEmailIsFree(email);
-        CodeListValue employmentStatus =
-                codeListService.requireActiveValue(employmentStatusId, CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus");
+        // Όλα τα στοιχεία του προφίλ είναι προαιρετικά· ό,τι δόθηκε όμως ελέγχεται.
+        CodeListValue employmentStatus = employmentStatusId == null ? null
+                : codeListService.requireActiveValue(employmentStatusId, CodeLists.EMPLOYMENT_STATUS, "EmploymentStatus");
         List<CodeListValue> categories = new ArrayList<>();
-        for (Long id : jobCategoryIds.stream().distinct().toList()) {
+        for (Long id : jobCategoryIds == null ? List.<Long>of() : jobCategoryIds.stream().distinct().toList()) {
             categories.add(codeListService.requireActiveValue(id, CodeLists.JOB_CATEGORY, "JobCategory"));
         }
-        if (!User.isOfAllowedAge(birthDate, LocalDate.now(clock))) {
+        if (birthDate != null && !User.isOfAllowedAge(birthDate, LocalDate.now(clock))) {
             throw new EntityInvalidArgumentException("BirthDate", "A candidate must be " + User.MIN_AGE + " or older");
         }
-        CodeListValue city = codeListService.requireActiveValue(cityId, CodeLists.CITY, "City");
+        CodeListValue city = cityId == null ? null : codeListService.requireActiveValue(cityId, CodeLists.CITY, "City");
         List<TechnologySkill> skills = technologyChoices.skills(technologies, true, List.of());
-        if (skills.isEmpty()) {
-            throw new EntityInvalidArgumentException("Technology", "Choose at least one technology");
-        }
         return new CandidateLists(employmentStatus, categories, city, skills);
     }
 

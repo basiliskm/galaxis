@@ -21,12 +21,9 @@
           <div class="card-body p-4">
             <h2 id="account-details" class="h5 fw-bold mb-4">{{ 'account.details' | t }}</h2>
 
-          <!-- Ο υποψήφιος έχει τον αστροναύτη του (μόνο στη μπάρα): εδώ δεν υπάρχει φωτογραφία. -->
-          @if (!candidate()) {
-            <app-image-upload class="d-block mb-4" label="account.photo" [image]="me.avatar ?? null" [initial]="initials()"
-                              [busy]="busy() === 'avatar'" [error]="error('avatar')"
-                              (chosen)="uploadAvatar($event)" (removed)="removeAvatar()" />
-          }
+          <app-image-upload class="d-block mb-4" label="account.photo" [image]="me.avatar ?? null" [initial]="initials()"
+                            [fallback]="astronaut(me.uuid)" [busy]="busy() === 'avatar'" [error]="error('avatar')"
+                            (chosen)="uploadAvatar($event)" (removed)="removeAvatar()" />
 
             <div class="row g-3">
               <div class="col-12">
@@ -53,34 +50,29 @@
                                   [min]="birthBounds.min" [max]="birthBounds.max"
                                   [invalid]="invalid(profile.controls.birthDate)" />
                   <div class="invalid-feedback">
-                    {{ (profile.controls.birthDate.hasError('dateFormat') ? 'validation.date'
-                        : profile.controls.birthDate.hasError('required') ? 'validation.required' : 'validation.birthDate') | t }}
+                    {{ (profile.controls.birthDate.hasError('dateFormat') ? 'validation.date' : 'validation.birthDate') | t }}
                   </div>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label" for="cityId">{{ 'register.city' | t }}</label>
-                  <select id="cityId" class="form-select" formControlName="cityId"
-                          [class.is-invalid]="invalid(profile.controls.cityId)">
-                    <option [ngValue]="null" disabled>—</option>
+                  <select id="cityId" class="form-select" formControlName="cityId">
+                    <option [ngValue]="null">—</option>
                     @for (value of cities(); track value.id) {
                       <option [ngValue]="value.id">{{ name(value) }}</option>
                     }
                   </select>
-                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
                 </div>
                 <div class="col-md-6">
                   <label class="form-label" for="employmentStatusId">{{ 'register.employmentStatus' | t }}</label>
-                  <select id="employmentStatusId" class="form-select" formControlName="employmentStatusId"
-                          [class.is-invalid]="profile.controls.employmentStatusId.touched && profile.controls.employmentStatusId.value === null">
-                    <option [ngValue]="null" disabled>—</option>
+                  <select id="employmentStatusId" class="form-select" formControlName="employmentStatusId">
+                    <option [ngValue]="null">—</option>
                     @for (value of statuses(); track value.id) {
                       <option [ngValue]="value.id">{{ name(value) }}</option>
                     }
                   </select>
-                  <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
                 </div>
                 <div class="col-md-6">
-                  <label class="form-label" for="githubUsername">GitHub <span class="text-body-secondary small">({{ 'common.optional' | t }})</span></label>
+                  <label class="form-label" for="githubUsername">GitHub</label>
                   <div class="input-group has-validation">
                     <span class="input-group-text">github.com/</span>
                     <input id="githubUsername" class="form-control" formControlName="githubUsername" autocomplete="off"
@@ -100,7 +92,7 @@
             <h2 id="account-specialties" class="h5 fw-bold mb-3">{{ 'register.jobCategories' | t }}</h2>
             <app-category-choice legendId="account-categories" [options]="categoryOptions()" [max]="maxCategories"
                                  [hideLabel]="true"
-                                 [invalid]="categoriesInvalid()" [selected]="profile.controls.jobCategoryIds.value"
+                                 [selected]="profile.controls.jobCategoryIds.value"
                                  (selectedChange)="profile.controls.jobCategoryIds.setValue($event)"
                                  (touched)="profile.controls.jobCategoryIds.markAsTouched()" />
           </div>
@@ -112,7 +104,7 @@
             <app-technology-picker legendId="account-technologies-picker" [technologies]="technologyList()"
                                    [groups]="technologyGroups()" [max]="maxTechnologies"
                                    [hideLabel]="true"
-                                   [errorKey]="technologyError()"
+                                   errorKey="technology.levelRequired"
                                    [invalid]="invalid(profile.controls.technologies)"
                                    [picks]="profile.controls.technologies.value"
                                    (picksChange)="profile.controls.technologies.setValue($event)"
@@ -160,26 +152,28 @@
 
         <section class="card account-password" aria-labelledby="account-password">
         <div class="card-body p-4">
-          <h2 id="account-password" class="h5 mb-3">{{ 'account.password' | t }}</h2>
+          <h2 id="account-password" class="h5 mb-3">{{ (firstPassword() ? 'account.setPassword' : 'account.password') | t }}</h2>
           <form [formGroup]="password" (ngSubmit)="changePassword()" novalidate>
-            <div class="mb-3">
-              <label class="form-label" for="currentPassword">{{ 'account.currentPassword' | t }}</label>
-              <input id="currentPassword" type="password" class="form-control" formControlName="currentPassword"
-                     autocomplete="current-password" [class.is-invalid]="invalid(password.controls.currentPassword)" />
-              <div class="invalid-feedback">
-                {{ (password.controls.currentPassword.hasError('server') ? 'error.CurrentPasswordInvalidArgument' : 'validation.required') | t }}
+            @if (!firstPassword()) {
+              <div class="mb-3">
+                <label class="form-label" for="currentPassword">{{ 'account.currentPassword' | t }}</label>
+                <input id="currentPassword" type="password" class="form-control" formControlName="currentPassword"
+                       autocomplete="current-password" [class.is-invalid]="invalid(password.controls.currentPassword)" />
+                <div class="invalid-feedback">
+                  {{ (password.controls.currentPassword.hasError('server') ? 'error.CurrentPasswordInvalidArgument' : 'validation.required') | t }}
+                </div>
               </div>
-            </div>
+            }
             <app-new-password-fields [group]="password.controls.next" passwordLabel="account.newPassword" />
             @if (error('password'); as message) {
               <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ message }}</div>
             }
             <div class="d-flex align-items-center justify-content-end gap-3 mt-3">
               @if (done() === 'password') {
-                <span class="gx-text-success small" role="status">{{ 'account.passwordChanged' | t }}</span>
+                <span class="gx-text-success small" role="status">{{ (passwordWasSet() ? 'account.passwordSet' : 'account.passwordChanged') | t }}</span>
               }
               <button type="submit" class="btn btn-outline-gx" [disabled]="busy() === 'password'" [gxBusy]="busy() === 'password'">
-                {{ 'account.changePassword' | t }}
+                {{ (firstPassword() ? 'account.setPassword' : 'account.changePassword') | t }}
               </button>
             </div>
           </form>

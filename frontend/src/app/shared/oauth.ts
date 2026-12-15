@@ -4,6 +4,7 @@ import { OAuthSignup } from './interfaces/user';
 // sessionStorage: σβήνει με την καρτέλα, και ο γύρος στον πάροχο φορτώνει την εφαρμογή από την αρχή.
 const SIGNUP_KEY = 'gx.oauthSignup';
 const RETURN_KEY = 'gx.oauthReturn';
+const EMPLOYER_KEY = 'gx.oauthEmployer';
 
 export function keepSignup(signup: OAuthSignup): void {
   sessionStorage.setItem(SIGNUP_KEY, JSON.stringify(signup));
@@ -28,6 +29,21 @@ export function keepReturnUrl(url: string | null): void {
   } else {
     sessionStorage.removeItem(RETURN_KEY);
   }
+}
+
+// Ο εργοδότης πατά το κουμπί από την εγγραφή εργοδότη: χρειάζεται τη φόρμα της εταιρείας.
+export function keepEmployer(employer: boolean): void {
+  if (employer) {
+    sessionStorage.setItem(EMPLOYER_KEY, 'true');
+  } else {
+    sessionStorage.removeItem(EMPLOYER_KEY);
+  }
+}
+
+export function takeEmployer(): boolean {
+  const employer = sessionStorage.getItem(EMPLOYER_KEY) === 'true';
+  sessionStorage.removeItem(EMPLOYER_KEY);
+  return employer;
 }
 
 // Μόνο διαδρομή μέσα στην εφαρμογή, όπως το returnUrl του login.

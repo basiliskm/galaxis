@@ -111,6 +111,11 @@ public class User extends AbstractEntity implements UserDetails {
         return id != null && id == SYSTEM_ID;
     }
 
+    // Ο διαγραμμένος λογαριασμός κρατά μόνο τη γραμμή του users, χωρίς στοιχεία.
+    public boolean isDeleted() {
+        return details == null && !isSystem();
+    }
+
     // ρόλοι
 
     public boolean hasRole(Role expected) {
@@ -162,6 +167,10 @@ public class User extends AbstractEntity implements UserDetails {
     }
 
     public void changeEmail(String email) {
+        // Το username που είναι το email (εγγραφή με Google / GitHub) ακολουθεί το νέο email.
+        if (getUsername().equals(getEmail())) {
+            credential.changeUsername(normalizeEmail(email));
+        }
         details.changeEmail(email);
     }
 
@@ -270,8 +279,8 @@ public class User extends AbstractEntity implements UserDetails {
 
     public void changeProfile(CodeListValue employmentStatus, List<CodeListValue> categories) {
         Set<CodeListValue> wanted = new LinkedHashSet<>(categories);
-        if (wanted.isEmpty() || wanted.size() > MAX_JOB_CATEGORIES) {
-            throw new IllegalArgumentException("A candidate has 1 to " + MAX_JOB_CATEGORIES + " job categories, not "
+        if (wanted.size() > MAX_JOB_CATEGORIES) {
+            throw new IllegalArgumentException("A candidate has at most " + MAX_JOB_CATEGORIES + " job categories, not "
                     + wanted.size());
         }
         for (CodeListValue category : wanted) {

@@ -1,28 +1,25 @@
-import { Dialog } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
 
 import { I18nService } from '../../core/i18n/i18n.service';
-import { AvatarPicker } from '../avatar-picker/avatar-picker';
 import { ImageUpload } from './image-upload';
 
 describe('ImageUpload', () => {
-  function render(image: string | null = null, kind: 'avatar' | 'logo' = 'logo') {
-    const open = vi.fn(() => ({ closed: of(undefined) }));
+  function render(image: string | null = null, kind: 'avatar' | 'logo' = 'logo', fallback: string | null = null) {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ imports: [ImageUpload], providers: [{ provide: Dialog, useValue: { open } }] });
+    TestBed.configureTestingModule({ imports: [ImageUpload] });
     TestBed.inject(I18nService).setLang('en');
     const fixture = TestBed.createComponent(ImageUpload);
     fixture.componentRef.setInput('label', 'companyForm.logo');
     fixture.componentRef.setInput('image', image);
     fixture.componentRef.setInput('initial', 'O');
     fixture.componentRef.setInput('kind', kind);
+    fixture.componentRef.setInput('fallback', fallback);
     fixture.detectChanges();
     const chosen = vi.fn();
     const removed = vi.fn();
     fixture.componentInstance.chosen.subscribe(chosen);
     fixture.componentInstance.removed.subscribe(removed);
-    return { fixture, element: fixture.nativeElement as HTMLElement, chosen, removed, open };
+    return { fixture, element: fixture.nativeElement as HTMLElement, chosen, removed };
   }
 
   function choose(element: HTMLElement, file: File) {
@@ -39,15 +36,12 @@ describe('ImageUpload', () => {
     expect(element.querySelectorAll('button')).toHaveLength(1);
   });
 
-  it('offers the ready-made avatars only for a profile picture', () => {
-    const { element, open, chosen } = render(null, 'avatar');
-    const buttons = Array.from(element.querySelectorAll('button'));
+  it('shows the astronaut of the account until a photo is uploaded, with nothing to remove', () => {
+    const { element } = render(null, 'avatar', 'data:image/svg+xml;charset=utf-8,astronaut');
 
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['uploadUpload', 'faceAvatar']);
-    buttons[1].click();
-    expect(open).toHaveBeenCalledWith(AvatarPicker, expect.objectContaining({ ariaLabelledBy: 'avatar-picker-title' }));
-    // ακύρωση: τίποτα δεν ανεβαίνει
-    expect(chosen).not.toHaveBeenCalled();
+    expect(element.querySelector('img')?.getAttribute('src')).toBe('data:image/svg+xml;charset=utf-8,astronaut');
+    expect(element.querySelector('.initial')).toBeNull();
+    expect(Array.from(element.querySelectorAll('button')).map((button) => button.textContent?.trim())).toEqual(['uploadUpload']);
   });
 
   it('shows the image with change and remove', () => {

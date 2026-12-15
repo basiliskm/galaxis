@@ -8,6 +8,7 @@ import gr.aueb.cf.galaxis.authentication.OAuthLoginService;
 import gr.aueb.cf.galaxis.authentication.VerificationService;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException.Reason;
@@ -76,6 +77,7 @@ class UserServiceTest {
     @Mock private VerificationService verificationService;
     @Mock private PasswordEncoder passwordEncoder;
     @Spy private Mapper mapper;
+    @Mock private AccountEraser accountEraser;
     @Mock private ApplicationEventPublisher events;
     @Mock private UploadedFiles uploadedFiles;
     @Mock private OAuthLoginService oauthLoginService;
@@ -101,7 +103,7 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         userService = new UserService(userRepository, recruiterProfileRepository, companyRepository,
-                codeListService, loginHistory, verificationService, passwordEncoder, mapper, events,
+                codeListService, loginHistory, verificationService, passwordEncoder, mapper, accountEraser, events,
                 new TechnologyChoices(codeListService), CLOCK, uploadedFiles, oauthLoginService);
     }
 
@@ -194,12 +196,9 @@ class UserServiceTest {
     }
 
     @Test
-    void aCandidateNeedsAtLeastOneTechnologyEachWithALevel() throws Exception {
+    void everyTechnologyOfACandidateNeedsALevelFrom1To10() throws Exception {
         listsAccept();
 
-        assertThatThrownBy(() -> userService.registerCandidate(
-                candidate("maria", "maria@example.com", BORN, List.of()), CLIENT))
-                .hasFieldOrPropertyWithValue("code", "TechnologyInvalidArgument");
         assertThatThrownBy(() -> userService.registerCandidate(
                 candidate("maria", "maria@example.com", BORN, List.of(skill(4L, null))), CLIENT))
                 .hasFieldOrPropertyWithValue("code", "SkillLevelInvalidArgument");
@@ -339,6 +338,45 @@ class UserServiceTest {
         when(userRepository.findByUuid(system.getUuid())).thenReturn(Optional.of(system));
 
         assertThatThrownBy(() -> userService.setActive(system.getUuid(), false, admin))
+                .isInstanceOf(EntityNotFoundException.class);
+        assertThatThrownBy(() -> userService.deleteUser(system.getUuid(), admin))
+                .isInstanceOf(EntityNotFoundException.class);
+        verifyNoInteractions(accountEraser);
+    }
+
+    // διαγραφή
+
+    @Test
+    void anActiveAccountIsDeactivatedBeforeItIsDeleted() {
+        User maria = new User("maria", "maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
+        when(userRepository.findByUuid(maria.getUuid())).thenReturn(Optional.of(maria));
+
+        assertThatThrownBy(() -> userService.deleteUser(maria.getUuid(), admin))
+                .isInstanceOf(EntityInvalidStateException.class);
+        verifyNoInteractions(accountEraser);
+    }
+
+    @Test
+    void aDeactivatedAccountIsErasedByTheAdmin() throws Exception {
+        User maria = new User("maria", "maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);
+        maria.deactivate();
+        when(userRepository.findByUuid(maria.getUuid())).thenReturn(Optional.of(maria));
+
+        userService.deleteUser(maria.getUuid(), admin);
+
+        verify(accountEraser).erase(maria, admin);
+    }
+
+    @Test
+    void anAlreadyDeletedAccountIsNotFound() {
+        User gone = new User("gone", "gone@example.com", "x", "Gone", "User", Role.CANDIDATE);
+        ReflectionTestUtils.setField(gone, "details", null);
+        when(userRepository.findByUuid(gone.getUuid())).thenReturn(Optional.of(gone));
+
+        assertThat(gone.isDeleted()).isTrue();
+        assertThatThrownBy(() -> userService.deleteUser(gone.getUuid(), admin))
+                .isInstanceOf(EntityNotFoundException.class);
+        assertThatThrownBy(() -> userService.setActive(gone.getUuid(), true, admin))
                 .isInstanceOf(EntityNotFoundException.class);
     }
 }

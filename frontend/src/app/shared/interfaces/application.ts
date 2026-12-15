@@ -67,15 +67,16 @@ export interface ApplicationDetail {
   companyId: number;
   companyName: string;
   candidate: UserSummary;
-  candidateEmail: string;
+  candidateEmail: string | null;
   candidateGithub?: string | null;
   candidateCity: CodeListValue | null;
   candidateTechnologies: TechnologySkill[];
   postingTechnologies: TechnologySkill[];
   status: ApplicationStatus;
   coverLetter: string | null;
-  cvFileName: string;
-  cvSizeBytes: number;
+  // κενά: το βιογραφικό σβήστηκε μαζί με τον λογαριασμό
+  cvFileName: string | null;
+  cvSizeBytes: number | null;
   history: StatusChange[];
   interviews: Interview[];
   availableActions: ApplicationAction[];

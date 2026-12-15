@@ -54,6 +54,10 @@ export class AdminService {
     return this.http.put<User>(`${this.apiUrl}/users/${uuid}/${active ? 'activate' : 'deactivate'}`, null);
   }
 
+  deleteUser(uuid: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/users/${uuid}`);
+  }
+
   createCompany(request: CompanyRequest): Observable<Company> {
     return this.http.post<Company>(`${this.apiUrl}/companies`, request);
   }

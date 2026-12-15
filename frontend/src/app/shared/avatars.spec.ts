@@ -1,4 +1,4 @@
-import { AVATARS, avatarDataUrl, avatarSvg, candidateAvatar, profilePicture } from './avatars';
+import { AVATARS, avatarDataUrl, avatarSvg, defaultAvatar, profilePicture } from './avatars';
 
 describe('avatars', () => {
   it('has 12 astronauts, each different', () => {
@@ -7,20 +7,19 @@ describe('avatars', () => {
     expect(new Set(AVATARS.map((look) => look.background + look.visor + look.detail)).size).toBe(12);
   });
 
-  it('gives every candidate an astronaut of their own, the same each time', () => {
+  it('gives every account an astronaut of its own, the same each time', () => {
     const uuids = Array.from({ length: 60 }, (_, i) => crypto.randomUUID() + i);
-    const looks = uuids.map(candidateAvatar);
+    const looks = uuids.map(defaultAvatar);
 
-    expect(uuids.map(candidateAvatar)).toEqual(looks);
+    expect(uuids.map(defaultAvatar)).toEqual(looks);
     expect(new Set(looks.map((look) => look.id)).size).toBeGreaterThan(6);
   });
 
-  it('shows the astronaut for a candidate, even with an old photo, and the photo for the others', () => {
+  it('shows the photo, and the astronaut only when there is none', () => {
     const uuid = 'b3a1c6e2-0000-4000-8000-000000000001';
 
-    expect(profilePicture({ uuid, type: 'CANDIDATE', avatar: 'old.png' })).toBe(avatarDataUrl(candidateAvatar(uuid)));
-    expect(profilePicture({ uuid, type: 'RECRUITER', avatar: 'me.png' })).toMatch(/\/images\/me\.png$/);
-    expect(profilePicture({ uuid, type: null, avatar: null })).toBeNull();
+    expect(profilePicture({ uuid, avatar: 'me.png' })).toMatch(/\/images\/me\.png$/);
+    expect(profilePicture({ uuid, avatar: null })).toBe(avatarDataUrl(defaultAvatar(uuid)));
   });
 
   it('draws a whole SVG with the colours of the look', () => {

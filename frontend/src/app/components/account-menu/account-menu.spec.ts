@@ -35,11 +35,12 @@ describe('AccountMenu', () => {
 
   afterEach(() => document.body.querySelectorAll('app-account-menu').forEach((node) => node.remove()));
 
-  it('shows only the initials and the caret, closed, and names the user for screen readers', () => {
+  it('shows only the picture and the caret, closed, and names the user for screen readers', () => {
     const { host } = render(MARIA);
     const toggle = host.querySelector<HTMLButtonElement>('.account-toggle')!;
 
-    expect(toggle.textContent?.trim()).toBe('MP');
+    expect(toggle.textContent?.trim()).toBe('');
+    expect(toggle.querySelector('.avatar img')).not.toBeNull();
     expect(toggle.querySelector('.caret')).not.toBeNull();
     expect(toggle.getAttribute('aria-label')).toBe('Account: Maria Papadopoulou');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -71,10 +72,12 @@ describe('AccountMenu', () => {
     expect(host.querySelector('.avatar img')?.getAttribute('src')).toContain('/images/a.png');
   });
 
-  it('shows the astronaut of a candidate instead of initials or a photo', () => {
-    const { host } = render({ ...MARIA, type: 'CANDIDATE', company: null, avatar: 'old.png' });
+  it('shows the photo, and the astronaut of the account only when there is none', () => {
+    const withPhoto = render({ ...MARIA, type: 'CANDIDATE', company: null, avatar: 'me.png' }).host;
+    expect(withPhoto.querySelector('.avatar img')?.getAttribute('src')).toMatch(/\/images\/me\.png$/);
 
-    expect(host.querySelector('.avatar img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
+    const without = render({ ...MARIA, avatar: null }).host;
+    expect(without.querySelector('.avatar img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
   });
 
   it('opens on click with my account and log out, and closes with Escape', () => {

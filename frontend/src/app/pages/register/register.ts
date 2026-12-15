@@ -13,7 +13,6 @@ import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorBody, apiErrorMessage } from '../../core/http/api-error';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { MessageKey } from '../../core/i18n/messages.en';
 import { adultBirthDate, birthDateBounds } from '../../shared/birth-date';
 import { githubUsername, githubValue, toGithubUsername } from '../../shared/github';
 import { CodeListValue } from '../../shared/interfaces/code-list';
@@ -94,14 +93,14 @@ export class Register implements OnInit {
     firstname: ['', [Validators.required, Validators.maxLength(100)]],
     lastname: ['', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-    employmentStatusId: [null as number | null, Validators.required],
-    jobCategoryIds: [[] as number[], [Validators.required, Validators.maxLength(MAX_CATEGORIES)]],
-    birthDate: ['', [Validators.required, adultBirthDate]],
+    employmentStatusId: [null as number | null],
+    jobCategoryIds: [[] as number[], Validators.maxLength(MAX_CATEGORIES)],
+    birthDate: ['', adultBirthDate],
     technologies: this.fb.control<TechnologyPick[]>([], candidateTechnologies),
     githubUsername: ['', githubUsername],
     companyName: ['', [Validators.required, Validators.maxLength(150)]],
     vatNumber: ['', [Validators.required, Validators.pattern(VAT_PATTERN), validVat]],
-    cityId: [null as number | null, Validators.required],
+    cityId: [null as number | null],
     website: ['', [Validators.maxLength(255), Validators.pattern(/^https?:\/\/\S+$/)]],
   });
 
@@ -195,6 +194,10 @@ export class Register implements OnInit {
       if (kind === 'employer') control.enable();
       else control.disable();
     }
+    // Η έδρα της εταιρείας χρειάζεται· η πόλη του υποψηφίου είναι προαιρετική.
+    const city = this.form.controls.cityId;
+    city.setValidators(kind === 'employer' ? Validators.required : null);
+    city.updateValueAndValidity();
   }
 
   // «Με άλλο email»: πίσω στην κανονική εγγραφή.
@@ -313,11 +316,6 @@ export class Register implements OnInit {
     this.form.controls.technologies.setValue(picks);
   }
 
-  technologyError(): MessageKey {
-    const control = this.form.controls.technologies;
-    return control.hasError('level') ? 'technology.levelRequired' : 'technology.required';
-  }
-
   // Ένα επικολλημένο https://github.com/... γίνεται σκέτο username μόλις φύγει ο κέρσορας.
   tidyGithub(): void {
     const control = this.form.controls.githubUsername;
@@ -338,10 +336,10 @@ export class Register implements OnInit {
       firstname,
       lastname,
       email,
-      employmentStatusId: employmentStatusId!,
+      employmentStatusId,
       jobCategoryIds,
-      birthDate,
-      cityId: cityId!,
+      birthDate: birthDate || null,
+      cityId,
       technologies,
       githubUsername: githubValue(githubUsername),
     };

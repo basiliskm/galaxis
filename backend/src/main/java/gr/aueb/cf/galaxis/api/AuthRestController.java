@@ -227,8 +227,10 @@ public class AuthRestController {
     }
 
     @Operation(summary = "After Google or GitHub: trade the one-time ticket for a login or the sign-up details",
-            description = "A known user gets the JWT (login). A new email gets the details for the sign-up "
-                    + "form and an identityToken, sent in place of the email code; the password is then optional.",
+            description = "A known user gets the JWT (login). A new email becomes a candidate at once, with the "
+                    + "email as username, and gets the JWT too. With employer=true, or without a first and last "
+                    + "name from the provider, it gets the details for the sign-up form and an identityToken, sent "
+                    + "in place of the email code; the password is then optional.",
             responses = {
             @ApiResponse(responseCode = "200", description = "login, or signup"),
             @ApiResponse(responseCode = "400", description = "OAUTH_TICKET_INVALID: expired, used or unknown",
@@ -239,7 +241,8 @@ public class AuthRestController {
     @PostMapping("/oauth/ticket")
     public ResponseEntity<OAuthResultDTO> oauthTicket(@Valid @RequestBody OAuthTicketDTO dto,
                                                       HttpServletRequest request) throws VerificationException {
-        return ResponseEntity.ok(oauthLoginService.exchange(dto.ticket(), ClientInfo.of(request)));
+        return ResponseEntity.ok(oauthLoginService.exchange(dto.ticket(), Boolean.TRUE.equals(dto.employer()),
+                dto.language(), ClientInfo.of(request)));
     }
 
     @Operation(summary = "Log out: every token issued so far stops working",

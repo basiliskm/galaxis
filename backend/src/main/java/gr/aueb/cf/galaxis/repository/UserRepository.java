@@ -33,8 +33,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @EntityGraph(attributePaths = { "details", "credential" })
     Page<User> findAllByRolesRole(Role role, Pageable pageable);
 
+    // Χωρίς τους διαγραμμένους λογαριασμούς, που δεν έχουν user_details.
     @EntityGraph(attributePaths = { "details", "credential" })
-    Page<User> findAllByIdNot(Long id, Pageable pageable);
+    @Query("SELECT u FROM User u JOIN u.details d WHERE u.id <> :id")
+    Page<User> findAllByIdNot(@Param("id") Long id, Pageable pageable);
 
     // Το text έρχεται σε πεζά, με τα % και _ ήδη μαρκαρισμένα με !.
     @EntityGraph(attributePaths = { "details", "credential" })

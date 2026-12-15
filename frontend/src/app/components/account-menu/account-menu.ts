@@ -22,14 +22,7 @@ export class AccountMenu {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly open = signal(false);
-  protected readonly avatar = computed(() => {
-    const user = this.auth.user();
-    return user ? profilePicture(user) : null;
-  });
-  protected readonly initials = computed(() => {
-    const user = this.auth.user();
-    return user ? (user.firstname.charAt(0) + user.lastname.charAt(0)).toLocaleUpperCase() : '';
-  });
+  protected readonly picture = profilePicture;
 
   // Εργοδότης είναι ο Head of HR· ο απλός recruiter της εταιρείας λέγεται Υπεύθυνος Προσλήψεων.
   protected readonly roleKey = computed(() => {

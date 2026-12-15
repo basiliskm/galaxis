@@ -1,11 +1,7 @@
 import { User } from './interfaces/user';
 import { imageUrl } from './images';
 
-// Τα έτοιμα avatar: αστροναύτες, στο θέμα του «σύμπαντος», ζωγραφισμένοι εδώ σε SVG.
-// - Ο υποψήφιος δεν διαλέγει: παίρνει έναν από το uuid του (candidateAvatar), πάντα τον ίδιο, και
-//   δεν ανεβάζει φωτογραφία (ο server το αρνείται).
-// - Οι υπόλοιποι μπορούν να διαλέξουν έναν· γίνεται PNG και ανεβαίνει από τον ίδιο δρόμο με μια
-//   φωτογραφία (PUT /api/account/avatar).
+// Αστροναύτες σε SVG: φαίνονται μόνο όταν ο λογαριασμός δεν έχει φωτογραφία, ένας σταθερός από το uuid.
 
 export type SpaceDetail = 'star' | 'stars' | 'planet' | 'ringed' | 'moon' | 'comet' | 'antenna';
 
@@ -60,8 +56,8 @@ function detail(look: AvatarLook): string {
   }
 }
 
-/** Ο αστροναύτης του υποψηφίου: τυχαίος ανάμεσα στους 12, αλλά ο ίδιος σε κάθε σύνδεση. */
-export function candidateAvatar(uuid: string): AvatarLook {
+/** Ο αστροναύτης του λογαριασμού: τυχαίος ανάμεσα στους 12, αλλά ο ίδιος σε κάθε σύνδεση. */
+export function defaultAvatar(uuid: string): AvatarLook {
   let hash = 0;
   for (const char of uuid) {
     hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -69,9 +65,9 @@ export function candidateAvatar(uuid: string): AvatarLook {
   return AVATARS[hash % AVATARS.length];
 }
 
-/** Η εικόνα προφίλ όπως δείχνεται: ο αστροναύτης για τον υποψήφιο, αλλιώς η φωτογραφία του, ή null. */
-export function profilePicture(user: Pick<User, 'uuid' | 'type' | 'avatar'>): string | null {
-  return user.type === 'CANDIDATE' ? avatarDataUrl(candidateAvatar(user.uuid)) : imageUrl(user.avatar);
+/** Η εικόνα προφίλ όπως δείχνεται: η φωτογραφία, αλλιώς ο αστροναύτης του λογαριασμού. */
+export function profilePicture(user: Pick<User, 'uuid' | 'avatar'>): string {
+  return imageUrl(user.avatar) ?? avatarDataUrl(defaultAvatar(user.uuid));
 }
 
 export function avatarSvg(look: AvatarLook): string {
@@ -97,25 +93,3 @@ export function avatarDataUrl(look: AvatarLook): string {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avatarSvg(look));
 }
 
-/** Το avatar ως PNG 256×256, έτοιμο για το ίδιο ανέβασμα με μια φωτογραφία. */
-export function avatarPng(look: AvatarLook): Promise<File> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 256;
-      const context = canvas.getContext('2d');
-      if (!context) {
-        reject(new Error('No canvas'));
-        return;
-      }
-      context.drawImage(image, 0, 0, 256, 256);
-      canvas.toBlob(
-        (blob) => (blob ? resolve(new File([blob], `avatar-${look.id}.png`, { type: 'image/png' })) : reject(new Error('No PNG'))),
-        'image/png',
-      );
-    };
-    image.onerror = () => reject(new Error('The avatar did not load'));
-    image.src = avatarDataUrl(look);
-  });
-}

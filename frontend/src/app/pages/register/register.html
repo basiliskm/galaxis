@@ -16,7 +16,7 @@
             </button>
           </div>
         } @else if (step() === 'details') {
-          <app-oauth-buttons />
+          <app-oauth-buttons [asEmployer]="kind() === 'employer'" />
         }
 
         <form [formGroup]="form" (ngSubmit)="continue()" novalidate [hidden]="step() !== 'details'">
@@ -168,8 +168,6 @@
                 <div class="invalid-feedback">
                   @if (form.controls.birthDate.hasError('dateFormat')) {
                     {{ 'validation.date' | t }}
-                  } @else if (form.controls.birthDate.hasError('required')) {
-                    {{ 'validation.required' | t }}
                   } @else {
                     {{ 'validation.birthDate' | t }}
                   }
@@ -178,31 +176,24 @@
             </div>
             <div class="col-sm-6">
               <label class="form-label" for="candidateCity">{{ 'register.city' | t }}</label>
-              <select id="candidateCity" class="form-select" formControlName="cityId" [class.is-invalid]="invalid('cityId')">
-                <option [ngValue]="null" disabled>{{ 'register.choose' | t }}</option>
+              <select id="candidateCity" class="form-select" formControlName="cityId">
+                <option [ngValue]="null">{{ 'register.choose' | t }}</option>
                 @for (value of cities(); track value.id) {
                   <option [ngValue]="value.id">{{ label(value) }}</option>
                 }
               </select>
-              @if (invalid('cityId')) {
-                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
-              }
             </div>
             <div class="col-sm-6">
               <label class="form-label" for="employmentStatus">{{ 'register.employmentStatus' | t }}</label>
-              <select id="employmentStatus" class="form-select" formControlName="employmentStatusId"
-                      [class.is-invalid]="invalid('employmentStatusId')">
-                <option [ngValue]="null" disabled>{{ 'register.choose' | t }}</option>
+              <select id="employmentStatus" class="form-select" formControlName="employmentStatusId">
+                <option [ngValue]="null">{{ 'register.choose' | t }}</option>
                 @for (value of employmentStatuses(); track value.id) {
                   <option [ngValue]="value.id">{{ label(value) }}</option>
                 }
               </select>
-              @if (invalid('employmentStatusId') && form.controls.employmentStatusId.hasError('required')) {
-                <div class="invalid-feedback">{{ 'validation.required' | t }}</div>
-              }
             </div>
             <div class="col-sm-6">
-              <label class="form-label" for="githubUsername">GitHub <span class="text-body-secondary small">({{ 'common.optional' | t }})</span></label>
+              <label class="form-label" for="githubUsername">GitHub</label>
               <div class="input-group has-validation">
                 <span class="input-group-text">github.com/</span>
                 <input id="githubUsername" class="form-control" formControlName="githubUsername" autocomplete="off"
@@ -221,13 +212,13 @@
           <div class="row g-4 mb-3">
             <div class="col-12">
               <app-category-choice legendId="jobCategories" [options]="categoryOptions()" [max]="maxCategories"
-                                   [invalid]="invalid('jobCategoryIds')" [selected]="form.controls.jobCategoryIds.value"
+                                   [selected]="form.controls.jobCategoryIds.value"
                                    (selectedChange)="pickCategories($event)" (touched)="form.controls.jobCategoryIds.markAsTouched()" />
             </div>
             <div class="col-12">
               <app-technology-picker legendId="technologies" [technologies]="technologyList()"
                                      [groups]="technologyGroups()" [max]="maxTechnologies"
-                                     [errorKey]="technologyError()"
+                                     errorKey="technology.levelRequired"
                                      [invalid]="invalid('technologies')" [picks]="form.controls.technologies.value"
                                      (picksChange)="pickTechnologies($event)"
                                      (touched)="form.controls.technologies.markAsTouched()" />
@@ -236,7 +227,6 @@
 
           <h2 class="form-section">
             <span class="material-symbols-outlined" aria-hidden="true">description</span>{{ 'cv.title' | t }}
-            <span class="text-body-secondary small fw-normal">({{ 'common.optional' | t }})</span>
           </h2>
           <p class="small text-body-secondary">{{ 'register.cvHint' | t }}</p>
           <app-cv-upload class="d-block mb-3" [fileName]="cv()?.name ?? null" [sizeBytes]="cv()?.size ?? null"

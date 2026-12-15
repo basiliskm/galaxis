@@ -46,7 +46,17 @@ public class OAuthRedirects implements AuthenticationSuccessHandler, Authenticat
                                         AuthenticationException exception) throws IOException {
         endSession(request);
         log.warn("Login with a provider failed: {}", exception.getMessage());
-        response.sendRedirect(frontendUrl + "/oauth#error=failed");
+        response.sendRedirect(frontendUrl + "/oauth#error=failed" + retryWith(request));
+    }
+
+    // Ο πάροχος της επιστροφής, ώστε η οθόνη να προσφέρει «Δοκίμασε ξανά» με τον ίδιο.
+    private static String retryWith(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String prefix = OAuthProviders.CALLBACK_BASE + "/";
+        int start = path.indexOf(prefix);
+        return start < 0 ? "" : IdentityProvider.ofRegistrationId(path.substring(start + prefix.length()))
+                .map(provider -> "&provider=" + provider.registrationId())
+                .orElse("");
     }
 
     // Το session χρειάστηκε μόνο για το state του OAuth, ανάμεσα στο κουμπί και την επιστροφή.

@@ -58,7 +58,7 @@
           <p class="gx-prewrap mb-3">{{ job.description }}</p>
 
           <p class="text-body-secondary small mb-0">
-            {{ 'job.posted' | t: { date: (job.createdAt | gxDate), name: job.createdBy?.fullName ?? '—' } }}
+            {{ 'job.posted' | t: { date: (job.createdAt | gxDate), name: job.createdBy ? (job.createdBy.fullName ?? ('user.deleted' | t)) : '—' } }}
           </p>
         </div>
       </div>
@@ -274,7 +274,7 @@
                     <tbody>
                       @for (application of page.content; track application.uuid) {
                         <tr>
-                          <td><a [routerLink]="['/applications', application.uuid]">{{ application.candidate.fullName }}</a></td>
+                          <td><a [routerLink]="['/applications', application.uuid]">{{ application.candidate.fullName ?? ('user.deleted' | t) }}</a></td>
                           <td><span class="gx-badge gx-status-{{ application.status }}">{{ 'appStatus.' + application.status | t }}</span></td>
                           <td>{{ application.submittedAt | gxDate }}</td>
                           <td>{{ application.lastUpdate | gxDate: true }}</td>

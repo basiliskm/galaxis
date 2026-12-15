@@ -23,6 +23,8 @@ public record UserReadOnlyDTO(
         String cvFileName,
         Long cvSizeBytes,
         // Μόνο υποψήφιοι· ο σύνδεσμος είναι https://github.com/<githubUsername>.
-        String githubUsername
+        String githubUsername,
+        // false: λογαριασμός από Google / GitHub χωρίς κωδικό· ο πρώτος ορίζεται χωρίς τον τωρινό.
+        boolean hasPassword
 ) {
 }

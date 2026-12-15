@@ -3,6 +3,7 @@ package gr.aueb.cf.galaxis.service;
 import gr.aueb.cf.galaxis.authentication.ClientInfo;
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotAuthorizedException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
@@ -60,4 +61,6 @@ public interface IUserService {
 
     UserReadOnlyDTO setActive(UUID uuid, boolean active, User actor)
             throws EntityNotFoundException, EntityInvalidArgumentException;
+
+    void deleteUser(UUID uuid, User actor) throws EntityNotFoundException, EntityInvalidStateException;
 }

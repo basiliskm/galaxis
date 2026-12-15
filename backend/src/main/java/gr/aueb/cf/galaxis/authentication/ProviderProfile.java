@@ -13,9 +13,10 @@ import java.util.Map;
  *
  * @param email          το email ΜΟΝΟ αν ο πάροχος το έχει επιβεβαιώσει· αλλιώς null, και δεν συνεχίζουμε
  * @param githubUsername το login του GitHub, για το πεδίο GitHub της εγγραφής· null στο Google
+ * @param pictureUrl     η φωτογραφία του λογαριασμού στον πάροχο, ή null
  */
 public record ProviderProfile(IdentityProvider provider, String subject, String email, String firstname,
-                              String lastname, String githubUsername) {
+                              String lastname, String githubUsername, String pictureUrl) {
     static final int MAX_NAME_LENGTH = 100;
 
     // Το GitHub δεν δίνει email στο /user όταν είναι ιδιωτικό: το GitHubUserService το φέρνει από το
@@ -32,7 +33,7 @@ public record ProviderProfile(IdentityProvider provider, String subject, String 
     private static ProviderProfile google(OidcUser user) {
         String email = Boolean.TRUE.equals(user.getEmailVerified()) ? user.getEmail() : null;
         return new ProviderProfile(IdentityProvider.GOOGLE, user.getSubject(), normalized(email),
-                cut(user.getGivenName()), cut(user.getFamilyName()), null);
+                cut(user.getGivenName()), cut(user.getFamilyName()), null, text(user.getPicture()));
     }
 
     private static ProviderProfile github(Map<String, Object> attributes) {
@@ -47,7 +48,8 @@ public record ProviderProfile(IdentityProvider provider, String subject, String 
             lastname = space > 0 ? name.substring(space + 1) : null;
         }
         return new ProviderProfile(IdentityProvider.GITHUB, String.valueOf(attributes.get("id")),
-                normalized(text(attributes.get(GITHUB_VERIFIED_EMAIL))), cut(firstname), cut(lastname), githubLogin(login));
+                normalized(text(attributes.get(GITHUB_VERIFIED_EMAIL))), cut(firstname), cut(lastname), githubLogin(login),
+                text(attributes.get("avatar_url")));
     }
 
     // Ό,τι δεν μοιάζει με username του GitHub δεν προτείνεται: ο χρήστης το γράφει μόνος του.

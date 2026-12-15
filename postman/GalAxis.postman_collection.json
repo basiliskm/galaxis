@@ -4559,16 +4559,14 @@
           }
         },
         {
-          "name": "A candidate keeps the astronaut of the app",
+          "name": "A candidate uploads a profile picture too",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
-                  "const body = pm.response.json();",
-                  "pm.test(\"Error code AvatarInvalidState\", () => pm.expect(body.code).to.eql(\"AvatarInvalidState\"));"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -4604,6 +4602,48 @@
                   "key": "file",
                   "type": "file",
                   "src": "sample-logo.png"
+                }
+              ]
+            },
+            "description": "Every role has a photo. Without one, the screens show an astronaut of the account."
+          }
+        },
+        {
+          "name": "The candidate removes it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"avatar is null\", () => pm.expect(body.avatar).to.eql(null));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/account/avatar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "avatar"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{candidateToken}}",
+                  "type": "string"
                 }
               ]
             }
@@ -4668,7 +4708,7 @@
     },
     {
       "name": "11. My account",
-      "description": "Every user changes their own name (a candidate also the employment status and 1 to 3 specialties), the password with the current one, and the email with a code sent to the NEW address. A new password logs out every other session and answers with a new token.",
+      "description": "Every user changes their own name (a candidate also an optional profile: employment status, up to 3 specialties, birth date, city, technologies), the password with the current one, and the email with a code sent to the NEW address. A new password logs out every other session and answers with a new token.",
       "item": [
         {
           "name": "Change my name",
@@ -5263,7 +5303,7 @@
     },
     {
       "name": "12. Administration",
-      "description": "The admin searches the accounts by name, username or email, and gives or takes back the administrator right next to the user type. Nobody changes their own right.",
+      "description": "The admin searches the accounts by name, username or email, and gives or takes back the administrator right next to the user type. Nobody changes their own right. A deactivated account can be deleted.",
       "item": [
         {
           "name": "Search the accounts",
@@ -5571,6 +5611,272 @@
                 {
                   "key": "token",
                   "value": "{{employerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A recruiter to delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set(\"tempUuid\", body.uuid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/recruiters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "recruiters"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"temp_{{run}}\",\n  \"email\": \"temp.{{run}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"firstname\": \"Temp\",\n  \"lastname\": \"Recruiter\",\n  \"companyId\": {{companyId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "An active account is not deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code UserInvalidState\", () => pm.expect(body.code).to.eql(\"UserInvalidState\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{tempUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{tempUuid}}"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "The admin deactivates it first."
+          }
+        },
+        {
+          "name": "Deactivate it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"active is false\", () => pm.expect(body.active).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{tempUuid}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{tempUuid}}",
+                "deactivate"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{tempUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{tempUuid}}"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Its personal data, logins and files are erased. Its applications stay with the companies, closed and without name, email, message or CV; its job postings and actions stay with the company, and the screens show \"Deleted user\". The email and the username are free again."
+          }
+        },
+        {
+          "name": "It is gone from the accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"totalElements is 0\", () => pm.expect(body.totalElements).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/users?q=temp_{{run}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "temp_{{run}}"
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deleted once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Error code UserNotFound\", () => pm.expect(body.code).to.eql(\"UserNotFound\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{tempUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{tempUuid}}"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
                   "type": "string"
                 }
               ]
@@ -6035,7 +6341,7 @@
                 }
               }
             },
-            "description": "After Google or GitHub the browser lands on /oauth#ticket=..., and the screen trades the ticket here once, within 2 minutes: a known user gets the JWT, a new email the sign-up details and an identityToken."
+            "description": "After Google or GitHub the browser lands on /oauth#ticket=..., and the screen trades the ticket here once, within 2 minutes: a known user gets the JWT, and so does a new email, which becomes a candidate with the email as username. With employer=true, or without a first and last name from the provider, it gets the sign-up details and an identityToken."
           }
         },
         {

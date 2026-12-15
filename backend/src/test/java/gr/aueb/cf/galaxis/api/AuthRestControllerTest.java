@@ -74,18 +74,14 @@ class AuthRestControllerTest {
 
     private static final UserReadOnlyDTO MARIA = new UserReadOnlyDTO("8f6c1c1e-0000-4000-8000-000000000001",
             "maria", "maria@example.com", "Maria", "Papadopoulou", "CANDIDATE", false, true, "EMP_FULL_TIME", List.of("CAT_BACKEND"),
-            null, null, List.of(), null, null, null, null, null);
+            null, null, List.of(), null, null, null, null, null, true);
 
     @Test
-    void aSignupWithoutBirthDateCityOrTechnologyIs400() throws Exception {
-        for (String missing : List.of(
-                VALID_SIGNUP.replace("\"birthDate\": \"1990-05-01\", ", ""),
-                VALID_SIGNUP.replace("\"cityId\": 60,", ""),
-                VALID_SIGNUP.replace("[{\"technologyId\": 90, \"level\": 6}]", "[]"),
-                VALID_SIGNUP.replace("\"1990-05-01\"", "\"2999-01-01\""))) {
-            mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON).content(missing))
-                    .andExpect(status().isBadRequest());
-        }
+    void aSignupWithABirthDateInTheFutureIs400() throws Exception {
+        mockMvc.perform(post("/api/auth/register/code").contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_SIGNUP.replace("\"1990-05-01\"", "\"2999-01-01\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.birthDate").exists());
         verifyNoInteractions(userService);
     }
 
@@ -146,8 +142,10 @@ class AuthRestControllerTest {
                 .andExpect(jsonPath("$.errors.email").exists())
                 .andExpect(jsonPath("$.errors.password").exists())
                 .andExpect(jsonPath("$.errors.firstname").exists())
-                .andExpect(jsonPath("$.errors.employmentStatusId").exists())
-                .andExpect(jsonPath("$.errors.jobCategoryIds").exists());
+                // Το προφίλ του υποψηφίου είναι όλο προαιρετικό.
+                .andExpect(jsonPath("$.errors.employmentStatusId").doesNotExist())
+                .andExpect(jsonPath("$.errors.jobCategoryIds").doesNotExist())
+                .andExpect(jsonPath("$.errors.technologies").doesNotExist());
         verify(userService, never()).registerCandidate(any(), any());
     }
 

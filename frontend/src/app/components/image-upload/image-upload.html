@@ -1,6 +1,6 @@
 <div class="image-upload">
-  <span class="preview" [class.preview--empty]="!url()" [class.preview--logo]="kind() === 'logo' && url()">
-    @if (url(); as src) {
+  <span class="preview" [class.preview--empty]="!shown()" [class.preview--logo]="kind() === 'logo' && url()">
+    @if (shown(); as src) {
       <img [src]="src" alt="" />
     } @else {
       <span class="initial" aria-hidden="true">{{ initial() }}</span>
@@ -13,11 +13,6 @@
               [attr.title]="'image.formats' | t" [attr.aria-label]="(url() ? 'image.change' : 'image.upload') | t">
         <span class="material-symbols-outlined">upload</span>{{ (url() ? 'image.change' : 'image.upload') | t }}
       </button>
-      @if (kind() === 'avatar') {
-        <button type="button" class="btn btn-sm btn-outline-gx" [disabled]="busy()" (click)="pickAvatar()">
-          <span class="material-symbols-outlined">face</span>{{ 'avatar.open' | t }}
-        </button>
-      }
       @if (url()) {
         <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="remove()">
           <span class="material-symbols-outlined">delete</span>{{ 'image.remove' | t }}

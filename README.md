@@ -91,7 +91,9 @@ Errors map to HTTP status codes in `core/ErrorHandler`:
 - **Login with Google or GitHub.** The buttons appear only for the providers that have a client id and secret in `.env` (`GET /api/auth/providers`).
   - The browser goes to `/api/auth/oauth2/authorization/{google|github}`, then to the provider, and comes back to the screen `/oauth` with a one-time ticket.
   - The screen trades it at `POST /api/auth/oauth/ticket`. A known account gets the usual JWT. A verified email that is already registered is linked on its own.
-  - A new email goes to the sign-up form with the email filled in and locked. There is no email code and no password: `POST /api/auth/register` takes `identityToken` in place of `verificationToken`.
+  - A new email becomes a candidate at once, with the email as username, and is logged in: the candidate profile is optional.
+  - From the employer sign-up, or without a last name from the provider, it goes to the sign-up form instead, with the email filled in and locked. There is no email code and no password: `POST /api/auth/register` takes `identityToken` in place of `verificationToken`.
+  - Every new account gets a profile picture on its own: the one of Google or GitHub, otherwise Gravatar (the server sends only the SHA-256 of the email; `PROFILE_PHOTOS=false` turns it off). Details: [docs/02 §25](docs/02-identity-and-audit.md).
   - The tokens of Google and GitHub are never stored. Setup of the two OAuth apps: [docs/02 §23](docs/02-identity-and-audit.md).
 - Every signup, login (successful or not), logout and password reset is written to `user_log`, with the IP and the browser.
 - An admin creates companies (`POST /api/companies`) and then recruiters for them (`POST /api/users/recruiters`).
@@ -110,6 +112,7 @@ Access is checked at two levels:
 | `GET /api/categories`, `GET /api/companies`, `GET /api/code-lists/{code}` | everyone, without login |
 | `POST /api/categories`, `POST /api/companies` | admins |
 | `GET /api/users` (`?role=`, `?q=` for name, username or email), `POST /api/users/recruiters`, `PUT /api/users/{uuid}/activate`, `/deactivate` | admins |
+| `DELETE /api/users/{uuid}` (only a deactivated account: its personal data and files are erased; its applications stay with the companies, closed and without name or CV, and its job postings stay with the company as "Deleted user") | admins |
 | `PUT`, `DELETE /api/users/{uuid}/admin` (the administrator right next to the user type; never your own) | admins |
 | `GET /api/companies/{id}` (profile and open jobs) | everyone |
 | `PUT /api/companies/{id}` | the company's recruiters, or admins (only admins change an existing tax number) |
@@ -117,9 +120,9 @@ Access is checked at two levels:
 | `GET /api/companies/{id}/recruiters` (name, email, registration date, Head of HR) | the company's recruiters, or admins |
 | `POST /api/companies/{id}/recruiters`, `PUT` / `DELETE /api/companies/{id}/recruiters/{uuid}/hr` | the company's Head of HR, or admins |
 | `PUT /api/account` (name; a candidate also the employment status, 1 to 3 specialties and an optional GitHub username) | the logged-in user |
-| `PUT /api/account/password` (with the current one; logs out the other sessions and returns a new token) | the logged-in user |
+| `PUT /api/account/password` (with the current one, except for the first password of a Google / GitHub account; logs out the other sessions and returns a new token) | the logged-in user |
 | `POST /api/account/email/code`, then `PUT /api/account/email` (a code sent to the new email) | the logged-in user |
-| `PUT`, `DELETE /api/account/avatar` (PNG, JPEG or WebP, up to 2 MB) | the logged-in user; a candidate cannot upload one (409), the app shows their astronaut |
+| `PUT`, `DELETE /api/account/avatar` (PNG, JPEG or WebP, up to 2 MB) | the logged-in user, any role; without a photo the app shows an astronaut of the account |
 | `PUT` (multipart `file`), `GET`, `DELETE /api/account/cv` (the CV of the account, PDF up to 5 MB) | candidates |
 | `GET /api/images/{name}` (a logo or profile picture) | everyone |
 | `GET /api/jobs` (filters `q`, `cityId`, `withSalary`, `status`, `mine`, and repeatable `categoryId`, `technologyId`, `companyId`, `sectorId`, `workMode`, `employmentType`, `experienceLevel`; paging; `sort` by `createdAt`, `title`, `salaryMax` or `applicationDeadline`, empty values last) | everyone logged in |
@@ -192,7 +195,7 @@ A posting or application that someone may not see returns **404**, not 403, so i
 | `/account` | logged in | my account: photo, name, a candidate's employment status, specialties, date of birth, city and technologies, email (with a code to the new address) and password |
 | `/salary` | everyone | the salary calculator: gross to net and back, with the breakdown of contributions and tax and the cost to the employer. Job postings show "≈ net per month" with a link here |
 | `/companies/:id`, `/companies/:id/edit` | everyone / its employers and admins | the company page: description, mission, size, sectors, head office and offices, contact details and open jobs; and its editing |
-| `/admin` | admin | accounts per role and by search, with the administrator right and activate / deactivate as icon actions (never your own), new recruiters for a company, companies and categories, and the rates of the salary calculator per year (a year is used only once the admin activates it). No applications: admins manage accounts, not hiring |
+| `/admin` | admin | accounts per role and by search, with the administrator right, activate / deactivate and delete (only once deactivated) as icon actions (never your own), new recruiters for a company, companies and categories, and the rates of the salary calculator per year (a year is used only once the admin activates it). No applications: admins manage accounts, not hiring |
 
 - **The buttons come from the server.** Every application carries `availableActions` for the side asking. The screen never repeats the state machine, so it cannot offer a move the backend would refuse.
 - **The token stays on our API.** The interceptor adds it only to requests for `/api`. A `401` with a token means the session ended: the user is logged out and sent to the login page, then back to the page where they were.

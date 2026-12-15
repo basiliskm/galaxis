@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { User } from '../../shared/interfaces/user';
 import { fakeToken } from '../../../testing/fake-token';
-import { AuthService, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from './auth.service';
+import { AuthService, PHOTO_RETRY_MS, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from './auth.service';
 
 const MARIA: User = {
   uuid: 'u-1',
@@ -50,9 +50,9 @@ describe('AuthService', () => {
     const token = fakeToken(3600);
     expect(auth.providerUrl('github')).toBe(`${environment.apiUrl}/auth/oauth2/authorization/github`);
 
-    auth.exchangeOAuthTicket('new-email').subscribe();
+    auth.exchangeOAuthTicket('new-email', true, 'el').subscribe();
     const signup = http.expectOne(`${environment.apiUrl}/auth/oauth/ticket`);
-    expect(signup.request.body).toEqual({ ticket: 'new-email' });
+    expect(signup.request.body).toEqual({ ticket: 'new-email', employer: true, language: 'el' });
     signup.flush({ signup: { identityToken: 'id-1', provider: 'google', email: 'maria@gmail.com' } });
     expect(auth.loggedIn()).toBe(false);
 
@@ -60,6 +60,27 @@ describe('AuthService', () => {
     http.expectOne(`${environment.apiUrl}/auth/oauth/ticket`).flush({ login: { token, expiresIn: 3600, user: MARIA } });
     expect(auth.loggedIn()).toBe(true);
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe(token);
+  });
+
+  it('fetches the user again after Google or GitHub until the new photo has arrived', () => {
+    vi.useFakeTimers();
+    try {
+      const { auth, http } = create();
+      auth.exchangeOAuthTicket('new').subscribe();
+      http.expectOne(`${environment.apiUrl}/auth/oauth/ticket`).flush({ login: { token: fakeToken(3600), expiresIn: 3600, user: MARIA } });
+
+      vi.advanceTimersByTime(PHOTO_RETRY_MS);
+      http.expectOne(`${environment.apiUrl}/auth/me`).flush(MARIA);
+      expect(auth.user()?.avatar).toBeFalsy();
+      vi.advanceTimersByTime(PHOTO_RETRY_MS);
+      http.expectOne(`${environment.apiUrl}/auth/me`).flush({ ...MARIA, avatar: 'photo.jpg' });
+
+      expect(auth.user()?.avatar).toBe('photo.jpg');
+      vi.advanceTimersByTime(PHOTO_RETRY_MS * 10);
+      http.verify();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('asks the server for a sign-up code and gives back where it went', () => {

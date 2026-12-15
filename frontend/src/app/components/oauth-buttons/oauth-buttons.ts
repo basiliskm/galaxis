@@ -4,7 +4,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { MessageKey } from '../../core/i18n/messages.en';
 import { OAuthProvider } from '../../shared/interfaces/user';
-import { keepReturnUrl } from '../../shared/oauth';
+import { keepEmployer, keepReturnUrl } from '../../shared/oauth';
 
 const LABELS: Record<OAuthProvider, MessageKey> = { google: 'oauth.google', github: 'oauth.github' };
 
@@ -22,6 +22,7 @@ export class OAuthButtons {
 
   // Πού γυρίζει ο χρήστης μετά το login (το returnUrl της οθόνης login).
   readonly returnUrl = input<string | null>(null);
+  readonly asEmployer = input(false);
 
   readonly providers = signal<OAuthProvider[]>([]);
 
@@ -42,5 +43,6 @@ export class OAuthButtons {
 
   remember(): void {
     keepReturnUrl(this.returnUrl());
+    keepEmployer(this.asEmployer());
   }
 }

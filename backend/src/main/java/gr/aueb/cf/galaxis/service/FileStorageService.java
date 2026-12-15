@@ -120,19 +120,34 @@ public class FileStorageService implements IFileStorageService {
         if (file.getSize() > MAX_IMAGE_BYTES) {
             throw new EntityInvalidArgumentException(field, "The image must be at most 2 MB");
         }
-        String extension = imageExtension(file);
+        try {
+            return storeImage(file.getBytes(), field);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read the image", e);
+        }
+    }
+
+    @Override
+    public String storeImage(byte[] content, String field) throws EntityInvalidArgumentException {
+        if (content == null || content.length == 0) {
+            throw new EntityInvalidArgumentException(field, "An image is required");
+        }
+        if (content.length > MAX_IMAGE_BYTES) {
+            throw new EntityInvalidArgumentException(field, "The image must be at most 2 MB");
+        }
+        String extension = imageExtension(content);
         if (extension == null) {
             throw new EntityInvalidArgumentException(field, "The image must be PNG, JPEG or WebP");
         }
         String relative = IMAGES + "/" + UUID.randomUUID() + "." + extension;
         Path target = root.resolve(relative);
-        try (InputStream in = file.getInputStream()) {
+        try {
             Files.createDirectories(target.getParent());
-            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+            Files.write(target, content);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not store the image", e);
         }
-        log.info("Image stored path={} bytes={}", relative, file.getSize());
+        log.info("Image stored path={} bytes={}", relative, content.length);
         return relative;
     }
 
@@ -152,13 +167,8 @@ public class FileStorageService implements IFileStorageService {
         return storagePath == null ? null : storagePath.substring(storagePath.lastIndexOf('/') + 1);
     }
 
-    private static String imageExtension(MultipartFile file) {
-        byte[] head;
-        try (InputStream in = file.getInputStream()) {
-            head = in.readNBytes(12);
-        } catch (IOException e) {
-            return null;
-        }
+    private static String imageExtension(byte[] content) {
+        byte[] head = Arrays.copyOf(content, Math.min(content.length, 12));
         if (head.length >= 8 && (head[0] & 0xFF) == 0x89 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G') {
             return "png";
         }

@@ -2,7 +2,9 @@ package gr.aueb.cf.galaxis.api;
 
 import gr.aueb.cf.galaxis.core.exceptions.EntityAlreadyExistsException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
+import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.dto.ErrorResponseDTO;
 import gr.aueb.cf.galaxis.dto.PageDTO;
 import gr.aueb.cf.galaxis.dto.RecruiterInsertDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
@@ -10,6 +12,9 @@ import gr.aueb.cf.galaxis.model.Role;
 import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.service.IUserService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -84,5 +89,21 @@ public class UserRestController {
     public ResponseEntity<UserReadOnlyDTO> deactivate(@PathVariable UUID uuid, @AuthenticationPrincipal User admin)
             throws EntityNotFoundException, EntityInvalidArgumentException {
         return ResponseEntity.ok(userService.setActive(uuid, false, admin));
+    }
+
+    @Operation(summary = "Delete a deactivated account: its personal data and files go, its applications stay "
+            + "with the companies without name, message or CV, and its postings and actions stay with the company",
+            responses = {
+                    @ApiResponse(responseCode = "204", description = "Deleted"),
+                    @ApiResponse(responseCode = "404", description = "No such account, or already deleted",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class))),
+                    @ApiResponse(responseCode = "409", description = "UserInvalidState: the account is still active",
+                            content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+            })
+    @DeleteMapping("/{uuid}")
+    public ResponseEntity<Void> delete(@PathVariable UUID uuid, @AuthenticationPrincipal User admin)
+            throws EntityNotFoundException, EntityInvalidStateException {
+        userService.deleteUser(uuid, admin);
+        return ResponseEntity.noContent().build();
     }
 }

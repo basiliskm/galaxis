@@ -25,6 +25,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     public User loadUserByUuid(String uuid) throws UsernameNotFoundException {
         try {
             return userRepository.findByUuid(UUID.fromString(uuid))
+                    .filter(user -> !user.isDeleted())
                     .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         } catch (IllegalArgumentException e) {
             throw new UsernameNotFoundException("Malformed user id");

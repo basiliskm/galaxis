@@ -44,11 +44,6 @@
   grid-template-columns: repeat(auto-fill, minmax(11.75rem, 1fr));
 }
 
-.choice-grid.is-invalid {
-  outline: 1.5px solid var(--bs-form-invalid-border-color);
-  outline-offset: 3px;
-}
-
 /* Μια κάρτα: εικονίδιο σε κύκλο, όνομα, και ο κύκλος του ✓ δεξιά. */
 .opt {
   position: relative;

@@ -861,4 +861,72 @@ class IdentityFlowIntegrationTest {
         mockMvc.perform(get("/api/code-lists/NO_SUCH_LIST"))
                 .andExpect(status().isNotFound());
     }
+
+    // διαγραφή λογαριασμού από τον admin
+
+    @Test
+    void theAdminDeletesADeactivatedCandidateAndTheApplicationStaysWithTheCompanyWithoutAName() throws Exception {
+        standingJobs.run(null);
+        String username = unique("gone");
+        String email = username + "@example.com";
+        String uuid = JsonPath.read(register(username, email).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.uuid");
+        String token = "Bearer " + tokenOf(login(username, PASSWORD).andExpect(status().isOk()));
+        String job = jdbc.queryForObject("""
+                SELECT BIN_TO_UUID(p.uuid) FROM job_postings p JOIN companies c ON c.id = p.company_id
+                WHERE c.name = 'Orbit Pay' ORDER BY p.id LIMIT 1""", String.class);
+        String application = JsonPath.read(mockMvc.perform(multipart("/api/jobs/" + job + "/applications")
+                        .file(new MockMultipartFile("cv", "cv.pdf", "application/pdf", pdf("gone")))
+                        .param("coverLetter", "Hello from Maria")
+                        .header("Authorization", token))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.uuid");
+        String cvPath = jdbc.queryForObject("SELECT cv_storage_path FROM applications WHERE uuid = UUID_TO_BIN(?)",
+                String.class, application);
+        String admin = "Bearer " + tokenOf(login("admin", StandingUsers.PASSWORD).andExpect(status().isOk()));
+
+        // Πρώτα απενεργοποίηση.
+        mockMvc.perform(delete("/api/users/" + uuid).header("Authorization", admin))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("UserInvalidState"));
+        mockMvc.perform(put("/api/users/" + uuid + "/deactivate").header("Authorization", admin))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/users/" + uuid).header("Authorization", token))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/users/" + uuid).header("Authorization", admin))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(delete("/api/users/" + uuid).header("Authorization", admin)).andExpect(status().isNotFound());
+        mockMvc.perform(put("/api/users/" + uuid + "/activate").header("Authorization", admin))
+                .andExpect(status().isNotFound());
+        login(username, PASSWORD).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users?q=" + username).header("Authorization", admin))
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(get("/api/users?size=1000").header("Authorization", admin))
+                .andExpect(jsonPath("$.content[*].uuid").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(uuid))));
+
+        // Η αίτηση μένει στην εταιρεία, κλειστή, χωρίς όνομα, email, μήνυμα και βιογραφικό.
+        String employer = "Bearer " + tokenOf(login("orbitpay", StandingUsers.PASSWORD).andExpect(status().isOk()));
+        mockMvc.perform(get("/api/applications/" + application).header("Authorization", employer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WITHDRAWN"))
+                .andExpect(jsonPath("$.candidate.uuid").value(uuid))
+                .andExpect(jsonPath("$.candidate.fullName").doesNotExist())
+                .andExpect(jsonPath("$.candidateEmail").doesNotExist())
+                .andExpect(jsonPath("$.coverLetter").doesNotExist())
+                .andExpect(jsonPath("$.cvFileName").doesNotExist())
+                .andExpect(jsonPath("$.candidateTechnologies.length()").value(0))
+                .andExpect(jsonPath("$.availableActions.length()").value(0));
+        mockMvc.perform(get("/api/applications/" + application + "/cv").header("Authorization", employer))
+                .andExpect(status().isNotFound());
+        assertThat(java.nio.file.Files.exists(java.nio.file.Path.of("build/test-uploads").resolve(cvPath))).isFalse();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM user_details d JOIN users u ON u.id = d.user_id WHERE u.uuid = UUID_TO_BIN(?)""",
+                Integer.class, uuid)).isZero();
+        assertThat(jdbc.queryForObject("SELECT CONCAT(firstname, lastname) FROM users WHERE uuid = UUID_TO_BIN(?)",
+                String.class, uuid)).isEmpty();
+
+        // Το email και το username είναι πάλι ελεύθερα.
+        register(username, email).andExpect(status().isCreated());
+    }
 }

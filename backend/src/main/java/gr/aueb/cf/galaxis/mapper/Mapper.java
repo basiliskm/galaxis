@@ -65,7 +65,8 @@ public class Mapper {
                 FileStorageService.imageName(user.getAvatarPath()),
                 user.getCv() == null ? null : user.getCv().fileName(),
                 user.getCv() == null ? null : user.getCv().sizeBytes(),
-                user.getGithubUsername());
+                user.getGithubUsername(),
+                user.getCredential() != null && user.getCredential().hasPassword());
     }
 
     public UserCompanyDTO mapToUserCompanyDTO(RecruiterProfile profile) {
@@ -102,7 +103,9 @@ public class Mapper {
     }
 
     public UserSummaryDTO mapToUserSummaryDTO(User user) {
-        return user == null ? null : new UserSummaryDTO(user.getUuid().toString(), user.getFullName());
+        // Διαγραμμένος λογαριασμός: χωρίς όνομα.
+        return user == null ? null
+                : new UserSummaryDTO(user.getUuid().toString(), user.isDeleted() ? null : user.getFullName());
     }
 
     public CompanyReadOnlyDTO mapToCompanyReadOnlyDTO(Company company) {
@@ -202,8 +205,8 @@ public class Mapper {
                 posting.getTechnologies().stream().map(this::mapToTechnologySkillDTO).toList(),
                 application.getStatus().name(),
                 application.getCoverLetter(),
-                cv.fileName(),
-                cv.sizeBytes(),
+                cv == null ? null : cv.fileName(),
+                cv == null ? null : cv.sizeBytes(),
                 application.getStatusChanges().stream().map(this::mapToStatusChangeDTO).toList(),
                 application.getInterviews().stream().map(this::mapToInterviewReadOnlyDTO).toList(),
                 ApplicationAction.availableFor(application.getStatus(), viewerSide).stream().map(Enum::name).toList(),

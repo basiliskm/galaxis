@@ -59,7 +59,7 @@ class ApplicationRestControllerTest {
             APP.toString(), JOB.toString(), "Java developer", "OPEN", 1L, "Acme",
             new UserSummaryDTO("8f6c1c1e-0000-4000-8000-000000000003", "Maria P"), "maria@example.com",
             "maria-p", null, List.of(), List.of(),
-            "SUBMITTED", "Hello", "cv.pdf", PDF.length,
+            "SUBMITTED", "Hello", "cv.pdf", (long) PDF.length,
             List.of(new StatusChangeDTO(null, "SUBMITTED", null, Instant.parse("2026-12-08T10:00:00Z"), null)),
             List.of(), List.of("WITHDRAW"), Instant.parse("2026-12-08T10:00:00Z"));
 

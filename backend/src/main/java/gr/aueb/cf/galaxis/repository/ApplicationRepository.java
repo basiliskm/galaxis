@@ -30,6 +30,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
     List<Application> findAllByPostingAndStatusIn(JobPosting posting, Collection<ApplicationStatus> statuses);
 
+    List<Application> findAllByCandidateAndStatusIn(User candidate, Collection<ApplicationStatus> statuses);
+
     @EntityGraph(attributePaths = { "posting", "company", "candidate", "candidate.details", "candidate.credential" })
     Page<Application> findAllByCandidate(User candidate, Pageable pageable);
 

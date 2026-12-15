@@ -156,16 +156,23 @@ describe('Register', () => {
     page.form.patchValue({ ...VALID, birthDate: '2015-01-01' });
     page.continue();
     expect(page.form.controls.birthDate.hasError('birthDate')).toBe(true);
-    page.form.patchValue({ ...VALID, technologies: [] });
-    page.continue();
     page.form.patchValue({ ...VALID, technologies: [{ technologyId: 41, level: null }] });
     page.continue();
     expect(page.form.controls.technologies.hasError('level')).toBe(true);
-    page.form.patchValue({ ...VALID, jobCategoryIds: [] });
-    page.continue();
 
     expect(verify).not.toHaveBeenCalled();
-    expect(page.invalid('jobCategoryIds')).toBe(true);
+  });
+
+  it('asks a candidate only for the names, the username and the email', () => {
+    const { page, verify, requestSignupCode } = render();
+
+    page.form.patchValue({ ...VALID, employmentStatusId: null, jobCategoryIds: [], birthDate: '', cityId: null, technologies: [] });
+    page.continue();
+
+    expect(verify).toHaveBeenCalled();
+    expect(requestSignupCode).toHaveBeenCalledWith(expect.objectContaining({
+      employmentStatusId: null, jobCategoryIds: [], birthDate: null, cityId: null, technologies: [],
+    }));
   });
 
   it('picks up to three categories from the cards, then locks the rest until one is dropped', () => {
@@ -188,17 +195,6 @@ describe('Register', () => {
     expect(cards()[1].disabled).toBe(false);
     click(1);
     expect(page.form.controls.jobCategoryIds.value).toEqual([24, 23, 22]);
-  });
-
-  it('shows that a category is missing only after the user tried to continue', () => {
-    const { fixture, page, element } = render();
-    expect(element.querySelector('.choice-error')).toBeNull();
-
-    page.form.patchValue({ ...VALID, jobCategoryIds: [] });
-    page.continue();
-    fixture.detectChanges();
-
-    expect(element.querySelector('.choice-error')?.textContent).toContain('Pick at least one specialty');
   });
 
   it('asks for a code with the details and the language of the screen, then asks for the password', () => {

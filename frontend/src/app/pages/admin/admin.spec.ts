@@ -40,6 +40,7 @@ describe('AdminPage', () => {
       setAdmin: vi.fn((uuid: string, admin: boolean) => of({ ...MARIA, admin })),
       createRecruiter: vi.fn(() => of({ ...MARIA, uuid: 'u-3', email: 'anna@acme.example', type: 'RECRUITER' })),
       getCodeLists: vi.fn(() => of([])),
+      deleteUser: vi.fn(() => of(undefined)),
     };
     TestBed.configureTestingModule({
       imports: [AdminPage],
@@ -81,6 +82,34 @@ describe('AdminPage', () => {
     expect(admin.setActive).toHaveBeenCalledWith('u-2', false);
     expect(element.querySelectorAll('tbody tr')[1].textContent).toContain('Deactivated');
     expect(element.querySelector('.alert-success')?.textContent).toContain('Maria P can no longer log in');
+  });
+
+  it('offers to delete an account only after it is deactivated, and asks first', () => {
+    const { element, admin, fixture } = render();
+    const row = () => element.querySelectorAll('tbody tr')[1];
+    const deleteButton = () => row().querySelector<HTMLButtonElement>('button[aria-label="Delete account: Maria P"]');
+
+    expect(deleteButton()).toBeNull();
+    row().querySelector<HTMLButtonElement>('button[title="Deactivate"]')!.click();
+    fixture.detectChanges();
+    expect(deleteButton()?.title).toContain('Delete permanently');
+
+    deleteButton()!.click();
+    fixture.detectChanges();
+    expect(admin.deleteUser).not.toHaveBeenCalled();
+    expect(row().querySelector('button[title="Yes, delete permanently"]')?.getAttribute('aria-label')).toBe('Yes, delete permanently: Maria P');
+    row().querySelector<HTMLButtonElement>('button[title="Cancel"]')!.click();
+    fixture.detectChanges();
+    expect(deleteButton()).not.toBeNull();
+
+    deleteButton()!.click();
+    fixture.detectChanges();
+    row().querySelector<HTMLButtonElement>('button[title="Yes, delete permanently"]')!.click();
+    fixture.detectChanges();
+
+    expect(admin.deleteUser).toHaveBeenCalledWith('u-2');
+    expect(element.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(element.querySelector('.alert-success')?.textContent).toContain('The account of Maria P was deleted');
   });
 
   it('gives the admin right and offers to take it back, never to an admin without a type', () => {
