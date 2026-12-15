@@ -6,7 +6,7 @@
   @if (page.content.length) {
     <div class="card">
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 gx-stack">
           <thead>
             <tr>
               <th>{{ 'myApps.job' | t }}</th>
@@ -19,11 +19,11 @@
           <tbody>
             @for (application of page.content; track application.uuid) {
               <tr>
-                <td><a [routerLink]="['/applications', application.uuid]">{{ application.postingTitle }}</a></td>
-                <td>{{ application.companyName }}</td>
-                <td><span class="gx-badge gx-status-{{ application.status }}">{{ 'appStatus.' + application.status | t }}</span></td>
-                <td>{{ application.submittedAt | gxDate }}</td>
-                <td>{{ application.lastUpdate | gxDate: true }}</td>
+                <td [attr.data-label]="'myApps.job' | t"><a [routerLink]="['/applications', application.uuid]">{{ application.postingTitle }}</a></td>
+                <td [attr.data-label]="'myApps.company' | t">{{ application.companyName }}</td>
+                <td [attr.data-label]="'myApps.stage' | t"><span class="gx-badge gx-status-{{ application.status }}">{{ 'appStatus.' + application.status | t }}</span></td>
+                <td [attr.data-label]="'myApps.submitted' | t">{{ application.submittedAt | gxDate }}</td>
+                <td [attr.data-label]="'myApps.updated' | t">{{ application.lastUpdate | gxDate: true }}</td>
               </tr>
             }
           </tbody>

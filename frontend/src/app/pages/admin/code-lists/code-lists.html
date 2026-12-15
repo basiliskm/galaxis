@@ -79,7 +79,7 @@
           }
 
           <div class="table-responsive">
-            <table class="table align-middle mb-0 values-table">
+            <table class="table align-middle mb-0 values-table gx-stack">
               <thead>
                 <tr>
                   @if (list.editable) {
@@ -101,7 +101,7 @@
                 @for (value of shownValues(); track value.id; let first = $first, last = $last) {
                   <tr [class.inactive-row]="!value.active">
                     @if (list.editable) {
-                      <td class="order-col">
+                      <td class="order-col" [attr.data-label]="'codeLists.order' | t">
                         <div class="btn-group-vertical btn-group-sm">
                           <button type="button" class="btn btn-outline-secondary order-btn" [disabled]="first || working()"
                                   [attr.aria-label]="'codeLists.moveUp' | t: { name: value.description | localName: value.descriptionEl }" (click)="move(value, -1)">
@@ -115,7 +115,7 @@
                       </td>
                     }
 
-                    <td>
+                    <td [attr.data-label]="'codeLists.nameEn' | t">
                       <span class="value-name">
                         @if (hasIcon()) {
                           <svg class="value-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -125,18 +125,18 @@
                         {{ value.description }}
                       </span>
                     </td>
-                    <td>{{ value.descriptionEl }}</td>
+                    <td [attr.data-label]="'codeLists.nameEl' | t">{{ value.descriptionEl }}</td>
                     @if (groupList()) {
-                      <td class="small">{{ groupName(value.groupId) }}</td>
+                      <td class="small" [attr.data-label]="'codeLists.group' | t">{{ groupName(value.groupId) }}</td>
                     }
-                    <td class="small">
+                    <td class="small" [attr.data-label]="'codeLists.uses' | t">
                       @if (value.uses) {
                         {{ 'codeLists.usedBy' | t: { count: value.uses } }}
                       } @else {
                         <span class="text-body-secondary">{{ 'codeLists.unused' | t }}</span>
                       }
                     </td>
-                    <td>
+                    <td [attr.data-label]="'admin.status' | t">
                       <span class="gx-badge" [class.value-active]="value.active" [class.value-inactive]="!value.active">
                         {{ (value.active ? 'codeLists.active' : 'codeLists.inactive') | t }}
                       </span>

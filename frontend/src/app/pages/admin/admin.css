@@ -43,3 +43,8 @@
 .user-search input {
   padding-left: 2rem;
 }
+
+/* Τα emails δεν έχουν κενά: χωρίς σπάσιμο ο πίνακας ξεχειλώνει ήδη στα 1024 px. */
+.gx-break {
+  overflow-wrap: anywhere;
+}

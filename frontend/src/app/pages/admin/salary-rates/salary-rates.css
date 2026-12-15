@@ -10,6 +10,16 @@
   border-top: 2px solid var(--gx-line);
 }
 
+/* Στο κινητό κάθε γραμμή είναι κάρτα: η νέα κλίμακα ξεχωρίζει με απόσταση. */
+@media (max-width: 767.98px) {
+  .rates-table tr.scale-start:not(:first-child) {
+    margin-top: 2rem;
+  }
+  .rates-table tr.scale-start:not(:first-child) td {
+    border-top: 0;
+  }
+}
+
 .icon-btn {
   padding: 0.125rem 0.25rem;
 }

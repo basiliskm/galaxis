@@ -68,7 +68,7 @@
         @if (users(); as page) {
           @if (page.content.length) {
             <div class="table-responsive">
-              <table class="table align-middle mb-0">
+              <table class="table align-middle mb-0 gx-stack-lg">
                 <thead>
                   <tr>
                     <th>{{ 'admin.name' | t }}</th>
@@ -83,16 +83,16 @@
                 <tbody>
                   @for (user of page.content; track user.uuid) {
                     <tr [class.inactive-row]="!user.active">
-                      <td>{{ user.firstname }} {{ user.lastname }}</td>
-                      <td>{{ user.username }}</td>
-                      <td>{{ user.email }}</td>
-                      <td>
+                      <td [attr.data-label]="'admin.name' | t">{{ user.firstname }} {{ user.lastname }}</td>
+                      <td class="gx-break" [attr.data-label]="'admin.username' | t">{{ user.username }}</td>
+                      <td class="gx-break" [attr.data-label]="'admin.email' | t">{{ user.email }}</td>
+                      <td [attr.data-label]="'admin.role' | t">
                         {{ (user.type ? 'role.' + user.type : 'role.ADMIN') | t }}
                         @if (user.type && user.admin) {
                           <span class="gx-badge ms-1">{{ 'role.ADMIN' | t }}</span>
                         }
                       </td>
-                      <td>
+                      <td [attr.data-label]="'admin.company' | t">
                         @if (user.company; as company) {
                           <a [routerLink]="['/companies', company.id]">{{ company.name }}</a>
                           @if (company.hr) {
@@ -102,7 +102,7 @@
                           <span class="text-body-secondary">—</span>
                         }
                       </td>
-                      <td>
+                      <td [attr.data-label]="'admin.status' | t">
                         <span class="gx-badge" [class.account-active]="user.active" [class.account-inactive]="!user.active">
                           {{ (user.active ? 'admin.active' : 'admin.inactive') | t }}
                         </span>

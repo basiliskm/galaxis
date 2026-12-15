@@ -375,3 +375,118 @@ a:hover {
     animation: none;
   }
 }
+
+/* Πίνακες που στο κινητό γίνονται κάρτες: ο τίτλος της στήλης (data-label) μπαίνει δίπλα σε κάθε τιμή. */
+@media (max-width: 767.98px) {
+  .table.gx-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .table.gx-stack,
+  .table.gx-stack tbody,
+  .table.gx-stack tr,
+  .table.gx-stack td {
+    display: block;
+    width: 100%;
+  }
+  .card > .table-responsive > .table.gx-stack tbody {
+    padding: 0.75rem;
+  }
+  .table.gx-stack tr {
+    border: 1px solid var(--gx-line);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .table.gx-stack tr + tr {
+    margin-top: 0.75rem;
+  }
+  .table.gx-stack > :not(caption) > * > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  .table.gx-stack td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 45%;
+    text-align: start;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--gx-muted);
+  }
+  .table.gx-stack td:not([data-label]) {
+    justify-content: flex-end;
+  }
+  .table.gx-stack td:not([data-label])::before {
+    content: none;
+  }
+  .table.gx-stack td > .form-control {
+    max-width: 55%;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .table.gx-stack-lg thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .table.gx-stack-lg,
+  .table.gx-stack-lg tbody,
+  .table.gx-stack-lg tr,
+  .table.gx-stack-lg td {
+    display: block;
+    width: 100%;
+  }
+  .card > .table-responsive > .table.gx-stack-lg tbody {
+    padding: 0.75rem;
+  }
+  .table.gx-stack-lg tr {
+    border: 1px solid var(--gx-line);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .table.gx-stack-lg tr + tr {
+    margin-top: 0.75rem;
+  }
+  .table.gx-stack-lg > :not(caption) > * > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+  .table.gx-stack-lg td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 45%;
+    text-align: start;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--gx-muted);
+  }
+  .table.gx-stack-lg td:not([data-label]) {
+    justify-content: flex-end;
+  }
+  .table.gx-stack-lg td:not([data-label])::before {
+    content: none;
+  }
+  .table.gx-stack-lg td > .form-control {
+    max-width: 55%;
+  }
+}

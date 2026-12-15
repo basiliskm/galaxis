@@ -90,7 +90,7 @@
         <h3 class="h6 mt-4">{{ 'salaryAdmin.brackets' | t }}</h3>
         <p class="small text-body-secondary">{{ 'salaryAdmin.bracketsHint' | t }}</p>
         <div class="table-responsive">
-          <table class="table table-sm align-middle rates-table" formArrayName="brackets">
+          <table class="table table-sm align-middle rates-table gx-stack" formArrayName="brackets">
             <thead>
               <tr>
                 <th scope="col">{{ 'salaryAdmin.maxAge' | t }}</th>
@@ -103,13 +103,13 @@
             <tbody>
               @for (row of brackets.controls; track row; let i = $index) {
                 <tr [formGroupName]="i" [class.scale-start]="startsScale(i)">
-                  <td><input type="number" class="form-control form-control-sm" formControlName="maxAge"
+                  <td [attr.data-label]="'salaryAdmin.maxAge' | t"><input type="number" class="form-control form-control-sm" formControlName="maxAge"
                              [placeholder]="'salaryAdmin.anyAge' | t" [attr.aria-label]="'salaryAdmin.maxAge' | t" /></td>
-                  <td><input type="number" class="form-control form-control-sm" formControlName="children"
+                  <td [attr.data-label]="'salaryAdmin.children' | t"><input type="number" class="form-control form-control-sm" formControlName="children"
                              [attr.aria-label]="'salaryAdmin.children' | t" /></td>
-                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="upTo"
+                  <td [attr.data-label]="'salaryAdmin.upTo' | t"><input type="number" step="0.01" class="form-control form-control-sm" formControlName="upTo"
                              [placeholder]="'salaryAdmin.noLimit' | t" [attr.aria-label]="'salaryAdmin.upTo' | t" /></td>
-                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="ratePct"
+                  <td [attr.data-label]="'salaryAdmin.rate' | t"><input type="number" step="0.01" class="form-control form-control-sm" formControlName="ratePct"
                              [class.is-invalid]="row.controls['ratePct'].invalid" [attr.aria-label]="'salaryAdmin.rate' | t" /></td>
                   <td class="text-end text-nowrap">
                     <button type="button" class="btn btn-sm btn-link icon-btn" (click)="addBracket(i)"
@@ -134,7 +134,7 @@
         <h3 class="h6 mt-4">{{ 'salaryAdmin.reductions' | t }}</h3>
         <p class="small text-body-secondary">{{ 'salaryAdmin.reductionsHint' | t }}</p>
         <div class="table-responsive">
-          <table class="table table-sm align-middle rates-table" formArrayName="reductions">
+          <table class="table table-sm align-middle rates-table gx-stack" formArrayName="reductions">
             <thead>
               <tr>
                 <th scope="col">{{ 'salaryAdmin.children' | t }}</th>
@@ -147,13 +147,13 @@
             <tbody>
               @for (row of reductions.controls; track row; let i = $index) {
                 <tr [formGroupName]="i">
-                  <td><input type="number" class="form-control form-control-sm" formControlName="children"
+                  <td [attr.data-label]="'salaryAdmin.children' | t"><input type="number" class="form-control form-control-sm" formControlName="children"
                              [attr.aria-label]="'salaryAdmin.children' | t" /></td>
-                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="amount"
+                  <td [attr.data-label]="'salaryAdmin.amount' | t"><input type="number" step="0.01" class="form-control form-control-sm" formControlName="amount"
                              [attr.aria-label]="'salaryAdmin.amount' | t" /></td>
-                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="phaseOutFrom"
+                  <td [attr.data-label]="'salaryAdmin.phaseOutFrom' | t"><input type="number" step="0.01" class="form-control form-control-sm" formControlName="phaseOutFrom"
                              [placeholder]="'salaryAdmin.never' | t" [attr.aria-label]="'salaryAdmin.phaseOutFrom' | t" /></td>
-                  <td><input type="number" step="0.01" class="form-control form-control-sm" formControlName="phaseOutPer1000"
+                  <td [attr.data-label]="'salaryAdmin.phaseOutPer1000' | t"><input type="number" step="0.01" class="form-control form-control-sm" formControlName="phaseOutPer1000"
                              [attr.aria-label]="'salaryAdmin.phaseOutPer1000' | t" /></td>
                   <td class="text-end">
                     <button type="button" class="btn btn-sm btn-link icon-btn text-danger" (click)="removeReduction(i)"
