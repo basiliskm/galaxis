@@ -4,6 +4,7 @@ import gr.aueb.cf.galaxis.authentication.GitHubUserService;
 import gr.aueb.cf.galaxis.authentication.NoProviderTokens;
 import gr.aueb.cf.galaxis.authentication.OAuthProviders;
 import gr.aueb.cf.galaxis.authentication.OAuthRedirects;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -49,6 +50,8 @@ public class SecurityConfiguration {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(req -> req
+                        // Η δεύτερη αποστολή ενός stream (SSE) έχει ήδη περάσει τον έλεγχο στην πρώτη.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/register/code",
                                 "/api/auth/register/employer", "/api/auth/register/employer/code", "/api/auth/login",
                                 "/api/auth/verifications/*", "/api/auth/password-reset",
@@ -81,6 +84,9 @@ public class SecurityConfiguration {
                                 .hasRole("CANDIDATE")
                         // Ο ADMIN δεν βλέπει αιτήσεις ούτε βιογραφικά.
                         .requestMatchers("/api/applications/**").hasAnyRole("CANDIDATE", "RECRUITER")
+                        // Συνομιλίες: τις ξεκινά μόνο ο recruiter· ο admin δεν τις βλέπει.
+                        .requestMatchers(HttpMethod.POST, "/api/conversations").hasRole("RECRUITER")
+                        .requestMatchers("/api/conversations/**").hasAnyRole("CANDIDATE", "RECRUITER")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))

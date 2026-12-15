@@ -1,0 +1,45 @@
+@if (visible()) {
+  <section class="dock" [attr.aria-label]="'chat.dock' | t">
+    <div class="windows">
+      @for (chat of dock.windows(); track chat.uuid) {
+        <!-- Η συνομιλία φορτώνει μόνο όταν ανοίξει το πρώτο παράθυρο. -->
+        @defer (on immediate) {
+          <app-chat-thread class="dock-window" mode="window" [uuid]="chat.uuid" [person]="chat.person" [autofocus]="chat.byUser" [focusAt]="chat.focusAt"
+                           (changed)="dock.remember($event)" (minimized)="dock.minimize(chat.uuid)"
+                           (closed)="dock.close(chat.uuid)" (removed)="dock.close(chat.uuid)" />
+        } @placeholder {
+          <div class="dock-window"></div>
+        }
+      }
+    </div>
+
+    <div class="rail">
+      @if (dock.heads().length) {
+        <ul class="heads list-unstyled">
+          @for (chat of dock.heads(); track chat.uuid) {
+            <li class="head">
+              @if (chat.preview) {
+                <button type="button" class="head-preview" role="status" (click)="dock.open(chat.uuid, chat.person)">
+                  <span class="preview-name">{{ name(chat) }}</span>
+                  <span class="preview-text">{{ chat.preview }}</span>
+                </button>
+              }
+              <button type="button" class="head-btn" (click)="dock.open(chat.uuid, chat.person)"
+                      [attr.title]="name(chat)" [attr.aria-label]="headLabel(chat)">
+                <img [src]="avatar(chat)" alt="" />
+                @if (chat.unread) {
+                  <span class="head-badge" aria-hidden="true">{{ chat.unread > 9 ? '9+' : chat.unread }}</span>
+                }
+              </button>
+              <button type="button" class="head-close" (click)="dock.close(chat.uuid)"
+                      [attr.title]="'chat.closeWindow' | t" [attr.aria-label]="('chat.closeWindow' | t) + ': ' + name(chat)">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      <app-chat-menu />
+    </div>
+  </section>
+}

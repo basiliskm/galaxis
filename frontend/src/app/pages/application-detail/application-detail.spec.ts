@@ -3,9 +3,11 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { ChatDockService } from '../../core/chat/chat-dock.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ApplicationDetail, ApplicationStatus, StatusChange } from '../../shared/interfaces/application';
 import { ApplicationService } from '../../shared/services/application.service';
+import { ConversationService } from '../../shared/services/conversation.service';
 import { ApplicationDetailPage, systemNote } from './application-detail';
 
 const ANNA = { uuid: 'u-1', fullName: 'Anna R' };
@@ -62,5 +64,48 @@ describe('ApplicationDetailPage', () => {
     expect(text).toContain('Deleted with the account.');
     expect(text).not.toContain('Deleted user · ');
     expect(text).not.toContain('null');
+    // Σε διαγραμμένο λογαριασμό δεν ξεκινά συνομιλία.
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Message');
+  });
+
+  it('lets a recruiter message the candidate, but not the candidate', () => {
+    const application = {
+      uuid: 'a-2', postingUuid: 'j-1', postingTitle: 'Backend Developer', postingStatus: 'OPEN',
+      companyId: 7, companyName: 'Acme', candidate: { uuid: 'u-1', fullName: 'Stef GalAxis' },
+      candidateEmail: 'stef@example.com', candidateGithub: null, candidateCity: null, candidateTechnologies: [],
+      postingTechnologies: [], status: 'SUBMITTED', coverLetter: null, cvFileName: 'cv.pdf', cvSizeBytes: 100,
+      history: [], interviews: [], availableActions: [], submittedAt: '2027-01-09T09:00:00Z',
+    } as unknown as ApplicationDetail;
+    const other = { uuid: 'u-9', fullName: 'Maria Candidate', avatar: null };
+    const start = vi.fn(() => of({ uuid: 'c-1', other }));
+    const open = vi.fn();
+    const render = (role: string) => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [ApplicationDetailPage],
+        providers: [
+          provideRouter([]),
+          { provide: ApplicationService, useValue: { get: () => of(application) } },
+          { provide: ConversationService, useValue: { start } },
+          { provide: ChatDockService, useValue: { open } },
+          { provide: AuthService, useValue: { user: () => null, hasRole: (r: string) => r === role } },
+        ],
+      });
+      TestBed.inject(I18nService).setLang('en');
+      const fixture = TestBed.createComponent(ApplicationDetailPage);
+      fixture.componentRef.setInput('uuid', 'a-2');
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    const button = (page: HTMLElement) =>
+      Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim().endsWith('Message'));
+
+    expect(button(render('CANDIDATE'))).toBeUndefined();
+
+    const page = render('RECRUITER');
+    button(page)?.click();
+    expect(start).toHaveBeenCalledWith('a-2');
+    // η συνομιλία ανοίγει σε παράθυρο κάτω δεξιά
+    expect(open).toHaveBeenCalledWith('c-1', other);
   });
 });

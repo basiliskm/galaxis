@@ -45,6 +45,24 @@ public class AccountEraser {
             files.add((String) path);
         }
 
+        // οι συνομιλίες του σβήνονται ολόκληρες, και για τον άλλον (V32)
+        for (Object path : entityManager.createNativeQuery("""
+                        SELECT m.file_storage_path FROM messages m JOIN conversations c ON c.id = m.conversation_id
+                        WHERE (c.recruiter_id = :id OR c.candidate_id = :id) AND m.file_storage_path IS NOT NULL""")
+                .setParameter("id", user.getId())
+                .getResultList()) {
+            files.add((String) path);
+        }
+        for (String table : List.of("messages", "conversation_participants")) {
+            entityManager.createNativeQuery("DELETE FROM " + table + " WHERE conversation_id IN "
+                            + "(SELECT id FROM conversations WHERE recruiter_id = :id OR candidate_id = :id)")
+                    .setParameter("id", user.getId())
+                    .executeUpdate();
+        }
+        entityManager.createNativeQuery("DELETE FROM conversations WHERE recruiter_id = :id OR candidate_id = :id")
+                .setParameter("id", user.getId())
+                .executeUpdate();
+
         update("UPDATE applications SET cover_letter = NULL, cv_file_name = NULL, cv_content_type = NULL, "
                 + "cv_size_bytes = NULL, cv_storage_path = NULL, updated = UTC_TIMESTAMP(6), updated_by = :actor "
                 + "WHERE candidate_id = :id", user, actor);

@@ -340,6 +340,7 @@ public class UserService implements IUserService {
             user.activate();
         } else {
             user.deactivate();
+            events.publishEvent(new ChatEvents.Disconnect(user.getId()));
         }
         log.info("User uuid={} active={} by admin uuid={}", uuid, active, actor.getUuid());
         return mapper.mapToUserReadOnlyDTO(user);
@@ -354,6 +355,7 @@ public class UserService implements IUserService {
             throw new EntityInvalidStateException("User", "Deactivate the account before deleting it");
         }
         accountEraser.erase(user, actor);
+        events.publishEvent(new ChatEvents.Disconnect(user.getId()));
         log.info("User uuid={} deleted by admin uuid={}", uuid, actor.getUuid());
     }
 

@@ -117,4 +117,40 @@ class FileStorageServiceTest {
         assertThat(uploads.resolve(stored.storagePath())).doesNotExist();
         storage.delete(stored.storagePath());   // δεύτερη φορά: δεν πετά τίποτα
     }
+
+    @Test
+    void anAttachmentIsJudgedByItsContentAndOnlyItsOwnFolderIsServed() throws Exception {
+        StoredFile pdf = storage.storeAttachment(new MockMultipartFile("file", "offer.png", "image/png", PDF));
+        assertThat(pdf.contentType()).isEqualTo("application/pdf");
+        assertThat(pdf.fileName()).isEqualTo("offer.png");
+        assertThat(pdf.storagePath()).startsWith("messages/2026/12/").endsWith(".pdf");
+        assertThat(storage.loadAttachment(pdf.storagePath()).exists()).isTrue();
+
+        assertThat(FileStorageService.attachmentType(zip("xl/workbook.xml"))).isEqualTo(FileStorageService.XLSX);
+        assertThat(FileStorageService.attachmentType(zip("word/document.xml"))).isEqualTo(FileStorageService.DOCX);
+        assertThat(FileStorageService.attachmentType(zip("ppt/slide1.xml"))).isNull();
+        assertThat(FileStorageService.attachmentType("MZ".getBytes(StandardCharsets.US_ASCII))).isNull();
+        assertThat(FileStorageService.attachmentType(new byte[] { 'P', 'K', 3, 4, 0 })).isNull();
+
+        assertThatThrownBy(() -> storage.storeAttachment(new MockMultipartFile("file", "a.exe", null, "MZ".getBytes())))
+                .isInstanceOf(EntityInvalidArgumentException.class);
+        assertThatThrownBy(() -> storage.storeAttachment(new MockMultipartFile("file", "big.pdf", null,
+                new byte[(int) gr.aueb.cf.galaxis.model.Message.MAX_FILE_BYTES + 1])))
+                .isInstanceOf(EntityInvalidArgumentException.class)
+                .hasMessageContaining("5 MB");
+        // Ένα βιογραφικό δεν σερβίρεται από εδώ.
+        StoredFile cv = storage.storeCv(file("cv.pdf", "application/pdf", PDF));
+        assertThatThrownBy(() -> storage.loadAttachment(cv.storagePath())).isInstanceOf(EntityNotFoundException.class);
+        assertThatThrownBy(() -> storage.loadAttachment("messages/../../secret.txt"))
+                .isInstanceOf(EntityNotFoundException.class);
+    }
+
+    private static byte[] zip(String entry) throws Exception {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry(entry));
+            zip.write(1);
+        }
+        return bytes.toByteArray();
+    }
 }

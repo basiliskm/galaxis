@@ -1,0 +1,20 @@
+<button #button type="button" class="emoji-toggle" [class.active]="open()" [disabled]="disabled()" (click)="toggle()"
+        aria-haspopup="dialog" [attr.aria-expanded]="open()" [attr.title]="'chat.emoji' | t" [attr.aria-label]="'chat.emoji' | t">
+  <span class="material-symbols-outlined" aria-hidden="true">mood</span>
+</button>
+
+@if (open()) {
+  <div class="emoji-panel" role="dialog" [attr.aria-label]="'chat.emoji' | t">
+    <div class="emoji-tabs" role="group">
+      @for (item of groups; track item.key) {
+        <button type="button" class="emoji-tab" [class.active]="item === group()" [attr.aria-pressed]="item === group()"
+                (click)="group.set(item)" [attr.title]="item.key | t" [attr.aria-label]="item.key | t">{{ item.icon }}</button>
+      }
+    </div>
+    <div class="emoji-grid">
+      @for (emoji of group().emojis; track emoji) {
+        <button type="button" class="emoji" (click)="pick(emoji)">{{ emoji }}</button>
+      }
+    </div>
+  </div>
+}

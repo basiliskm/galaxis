@@ -13,6 +13,7 @@ import gr.aueb.cf.galaxis.model.User;
 import gr.aueb.cf.galaxis.security.CustomAccessDeniedHandler;
 import gr.aueb.cf.galaxis.security.CustomAuthenticationEntryPoint;
 import gr.aueb.cf.galaxis.security.SecurityConfiguration;
+import gr.aueb.cf.galaxis.service.ChatEvents;
 import gr.aueb.cf.galaxis.service.IApplicationService;
 import gr.aueb.cf.galaxis.service.ICodeListService;
 import gr.aueb.cf.galaxis.service.IJobPostingService;
@@ -73,6 +74,7 @@ class SecurityRulesTest {
     @MockitoBean private IJobPostingService jobPostingService;
     @MockitoBean private IApplicationService applicationService;
     @MockitoBean private ICodeListService codeListService;
+    @MockitoBean private ChatEvents chatEvents;
 
     private final User admin = new User("admin", "admin@galaxis.local", "x", "System", "Administrator", Role.ADMIN);
     private final User candidate = new User("maria", "maria@example.com", "x", "Maria", "Papadopoulou", Role.CANDIDATE);

@@ -1,5 +1,10 @@
 package gr.aueb.cf.galaxis.mapper;
 
+import gr.aueb.cf.galaxis.dto.ChatCompanyDTO;
+import gr.aueb.cf.galaxis.dto.ChatPersonDTO;
+import gr.aueb.cf.galaxis.dto.MessageFileDTO;
+import gr.aueb.cf.galaxis.dto.MessageReadOnlyDTO;
+import gr.aueb.cf.galaxis.model.Message;
 import gr.aueb.cf.galaxis.dto.ApplicationReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.ApplicationRefDTO;
 import gr.aueb.cf.galaxis.dto.ApplicationSummaryDTO;
@@ -100,6 +105,24 @@ public class Mapper {
 
     public TechnologySkillDTO mapToTechnologySkillDTO(JobPostingTechnology skill) {
         return new TechnologySkillDTO(mapToCodeListValueDTO(skill.getTechnology()), skill.getMinLevel());
+    }
+
+    public ChatPersonDTO mapToChatPersonDTO(User user) {
+        return user.isDeleted() ? new ChatPersonDTO(user.getUuid().toString(), null, null)
+                : new ChatPersonDTO(user.getUuid().toString(), user.getFullName(),
+                FileStorageService.imageName(user.getAvatarPath()));
+    }
+
+    public ChatCompanyDTO mapToChatCompanyDTO(Company company) {
+        return new ChatCompanyDTO(company.getId(), company.getName(), FileStorageService.imageName(company.getLogoPath()));
+    }
+
+    public MessageReadOnlyDTO mapToMessageReadOnlyDTO(Message message, User viewer) {
+        StoredFile file = message.getFile();
+        return new MessageReadOnlyDTO(message.getId(), message.getConversation().getUuid().toString(),
+                message.getSender().getUuid().toString(), message.isFrom(viewer), message.getBody(),
+                file == null ? null : new MessageFileDTO(file.fileName(), file.contentType(), file.sizeBytes()),
+                message.getSentAt());
     }
 
     public UserSummaryDTO mapToUserSummaryDTO(User user) {

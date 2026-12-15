@@ -13,6 +13,7 @@ import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.dto.VerificationTokenDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
+import gr.aueb.cf.galaxis.service.ChatEvents;
 import gr.aueb.cf.galaxis.service.IUserService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -56,6 +57,7 @@ class AuthRestControllerTest {
     @MockitoBean private VerificationService verificationService;
     @MockitoBean private OAuthLoginService oauthLoginService;
     @MockitoBean private OAuthProviders oauthProviders;
+    @MockitoBean private ChatEvents chatEvents;
 
     private static final String VALID_REGISTRATION = """
             {"username": "maria", "email": "maria@example.com", "password": "Secret#123",

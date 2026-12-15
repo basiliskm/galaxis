@@ -26,6 +26,7 @@ import gr.aueb.cf.galaxis.dto.VerificationStartedDTO;
 import gr.aueb.cf.galaxis.dto.VerificationTokenDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.User;
+import gr.aueb.cf.galaxis.service.ChatEvents;
 import gr.aueb.cf.galaxis.service.IUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -65,6 +66,7 @@ public class AuthRestController {
     private final OAuthLoginService oauthLoginService;
     private final OAuthProviders oauthProviders;
     private final Mapper mapper;
+    private final ChatEvents chatEvents;
 
     @Operation(summary = "Sign-up, step 1: check the details and email a 5-digit code",
             description = "Nothing is saved as a user yet.",
@@ -251,6 +253,7 @@ public class AuthRestController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@AuthenticationPrincipal User user, HttpServletRequest request) {
         authenticationService.logout(user, ClientInfo.of(request));
+        chatEvents.disconnect(user.getId());
         return ResponseEntity.noContent().build();
     }
 

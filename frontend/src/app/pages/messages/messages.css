@@ -1,0 +1,61 @@
+.messenger {
+  display: grid;
+  grid-template-columns: minmax(16rem, 21rem) 1fr;
+  height: calc(100dvh - 8.5rem);
+  min-height: 26rem;
+  overflow: hidden;
+}
+
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--gx-line);
+}
+
+.list-title {
+  margin: 0;
+  padding: 1rem 1rem 0.5rem;
+  color: var(--gx-ink);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.list {
+  flex: 1;
+}
+
+.thread-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2rem 1rem;
+  color: var(--gx-muted);
+  text-align: center;
+}
+
+.thread-empty .material-symbols-outlined {
+  color: var(--gx-text-primary);
+  font-size: 3rem;
+  opacity: 0.7;
+}
+
+/* Στο κινητό: πρώτα η λίστα, και η συνομιλία στη θέση της. */
+@media (max-width: 767.98px) {
+  .messenger {
+    grid-template-columns: 1fr;
+    height: calc(100dvh - 7rem);
+  }
+
+  .messenger.has-open .chat-list,
+  .messenger:not(.has-open) .chat-thread {
+    display: none;
+  }
+
+  .chat-list {
+    border-right: 0;
+  }
+}

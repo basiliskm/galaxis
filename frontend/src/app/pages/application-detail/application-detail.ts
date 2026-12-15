@@ -5,12 +5,14 @@ import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { ChatDockService } from '../../core/chat/chat-dock.service';
 import { apiErrorMessage } from '../../core/http/api-error';
 import { LocalDatePipe, TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MessageKey } from '../../core/i18n/messages.en';
 import { ApplicationAction, ApplicationDetail, StatusChange } from '../../shared/interfaces/application';
 import { ApplicationService } from '../../shared/services/application.service';
+import { ConversationService } from '../../shared/services/conversation.service';
 import { CodeListValue } from '../../shared/interfaces/code-list';
 import { matchingIds } from '../../shared/interfaces/technology';
 import { TechnologyBadges } from '../../components/technology-badges/technology-badges';
@@ -83,10 +85,32 @@ export class ApplicationDetailPage {
     notes: ['', Validators.maxLength(2000)],
   });
 
+  private readonly conversations = inject(ConversationService);
+  private readonly dock = inject(ChatDockService);
+  readonly startingChat = signal(false);
+  private readonly chatError = signal<unknown>(null);
+  readonly chatErrorMessage = computed(() => (this.chatError() ? apiErrorMessage(this.chatError(), this.i18n) : null));
+
   constructor() {
     effect(() => {
       const uuid = this.uuid();
       untracked(() => this.load(uuid));
+    });
+  }
+
+  // Η συνομιλία με τον υποψήφιο: η υπάρχουσα, ή μια καινούργια.
+  message(applicationUuid: string): void {
+    this.startingChat.set(true);
+    this.chatError.set(null);
+    this.conversations.start(applicationUuid).subscribe({
+      next: (conversation) => {
+        this.startingChat.set(false);
+        this.dock.open(conversation.uuid, conversation.other);
+      },
+      error: (error: unknown) => {
+        this.startingChat.set(false);
+        this.chatError.set(error);
+      },
     });
   }
 

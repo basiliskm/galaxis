@@ -1,0 +1,16 @@
+<div class="messenger card" [class.has-open]="!!uuid()">
+  <section class="chat-list" [attr.aria-label]="'chat.conversations' | t">
+    <h1 class="list-title">{{ 'nav.messages' | t }}</h1>
+    <app-conversation-list class="list" [conversations]="shownConversations()" [loaded]="listLoaded()"
+                           [error]="listErrorMessage()" [active]="uuid()" />
+  </section>
+
+  @if (uuid(); as open) {
+    <app-chat-thread class="chat-thread" [uuid]="open" (changed)="onChanged($event)" (removed)="onRemoved($event)" />
+  } @else {
+    <div class="chat-thread thread-empty">
+      <span class="material-symbols-outlined" aria-hidden="true">chat</span>
+      <span>{{ 'chat.pick' | t }}</span>
+    </div>
+  }
+</div>

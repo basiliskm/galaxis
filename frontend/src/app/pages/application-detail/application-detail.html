@@ -47,7 +47,19 @@
         }
         <div class="text-body-secondary small">{{ 'application.submitted' | t: { date: (app.submittedAt | gxDate: true) } }}</div>
       </div>
-      <span class="gx-badge gx-status-{{ app.status }} fs-6">{{ 'appStatus.' + app.status | t }}</span>
+      <div class="d-flex flex-column align-items-end gap-2">
+        <span class="gx-badge gx-status-{{ app.status }} fs-6">{{ 'appStatus.' + app.status | t }}</span>
+        <!-- Μόνο ο recruiter ξεκινά συνομιλία· ο υποψήφιος απαντά. -->
+        @if (auth.hasRole('RECRUITER') && app.candidate.fullName) {
+          <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1" [disabled]="startingChat()"
+                  (click)="message(app.uuid)" [attr.title]="'chat.startHint' | t">
+            <span class="material-symbols-outlined fs-5" aria-hidden="true">chat</span>{{ 'chat.start' | t }}
+          </button>
+        }
+        @if (chatErrorMessage(); as message) {
+          <div class="small gx-text-danger text-end">{{ message }}</div>
+        }
+      </div>
     </div>
   </div>
 

@@ -1,0 +1,169 @@
+@let current = conversation();
+@let person = other();
+<header class="thread-head">
+  @if (mode() === 'page') {
+    <a class="icon-btn back" routerLink="/messages" [attr.title]="'chat.back' | t" [attr.aria-label]="'chat.back' | t">
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+    </a>
+  }
+  @if (person) {
+    @if (mode() === 'window') {
+      <!-- Όπως στο Messenger: κλικ στο όνομα το κατεβάζει. -->
+      <button type="button" class="head-who" (click)="minimized.emit()" [attr.title]="'chat.minimize' | t">
+        <img class="avatar" [src]="picture(person)" alt="" />
+        <span class="head-text">
+          <span class="head-name">{{ name(person) }}</span>
+          @if (current) {
+            <span class="head-company">{{ current.company.name }}</span>
+          }
+        </span>
+      </button>
+    } @else {
+      <img class="avatar" [src]="picture(person)" alt="" />
+      <div class="head-text">
+        <h2 class="head-name">{{ name(person) }}</h2>
+        @if (current) {
+          <a class="head-company" [routerLink]="['/companies', current.company.id]">{{ current.company.name }}</a>
+        }
+      </div>
+    }
+  } @else {
+    <span class="head-text"></span>
+  }
+  <div class="head-actions">
+    @if (current) {
+      <button type="button" class="icon-btn" [class.on]="current.muted" [disabled]="working()" (click)="toggleMute()"
+              [attr.aria-pressed]="current.muted"
+              [attr.title]="(current.muted ? 'chat.unmute' : 'chat.mute') | t"
+              [attr.aria-label]="(current.muted ? 'chat.unmute' : 'chat.mute') | t">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ current.muted ? 'notifications_off' : 'notifications' }}</span>
+      </button>
+      <button type="button" class="icon-btn danger" (click)="confirmDelete.set(true)"
+              [attr.title]="'chat.deleteHint' | t" [attr.aria-label]="'chat.deleteHint' | t">
+        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+      </button>
+    }
+    @if (mode() === 'window') {
+      <button type="button" class="icon-btn" (click)="minimized.emit()" [attr.title]="'chat.minimize' | t" [attr.aria-label]="'chat.minimize' | t">
+        <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+      </button>
+      <button type="button" class="icon-btn" (click)="closed.emit()" [attr.title]="'chat.closeWindow' | t" [attr.aria-label]="'chat.closeWindow' | t">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    }
+  </div>
+</header>
+
+@if (confirmDelete()) {
+  <div class="confirm-bar" role="alert">
+    <span class="confirm-text">{{ 'chat.deleteConfirm' | t }}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirmDelete.set(false)">{{ 'common.cancel' | t }}</button>
+    <button type="button" class="btn btn-sm btn-danger" [disabled]="working()" (click)="remove()">{{ 'chat.delete' | t }}</button>
+  </div>
+}
+
+@if (errorMessage(); as message) {
+  <div class="alert alert-warning thread-alert">{{ message }}</div>
+}
+
+<div class="thread-body" #body (scroll)="onScroll()" role="log" [attr.aria-label]="'chat.messages' | t">
+  @if (loadingOlder()) {
+    <div class="older-spinner"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span></div>
+  }
+  @if (loading() && !messages().length) {
+    <div class="older-spinner"><span class="spinner-border" aria-hidden="true"></span></div>
+  }
+  @for (row of rows(); track row.message.id) {
+    @if (row.day) {
+      <div class="day"><span>{{ row.day }}</span></div>
+    }
+    <div class="row-msg" [class.mine]="row.message.mine" [class.last]="row.last">
+      @if (!row.message.mine) {
+        @if (row.last && person) {
+          <img class="bubble-avatar" [src]="picture(person)" alt="" />
+        } @else {
+          <span class="bubble-avatar"></span>
+        }
+      }
+      <div class="bubble-wrap">
+        @if (row.message.file; as file) {
+          @if (file.contentType.startsWith('image/')) {
+            <button type="button" class="att-image" (click)="openFile(row.message)" [attr.title]="'chat.open' | t: { name: file.name }" [attr.aria-label]="'chat.open' | t: { name: file.name }">
+              @if (images()[row.message.id]; as src) {
+                <img [src]="src" alt="" (load)="onImageLoad()" />
+              } @else {
+                <span class="att-image-wait"><span class="material-symbols-outlined" aria-hidden="true">image</span></span>
+              }
+            </button>
+          } @else {
+            <button type="button" class="att-file" (click)="openFile(row.message)"
+                    [attr.title]="(previewable(file) ? 'chat.open' : 'chat.download') | t: { name: file.name }">
+              <span class="material-symbols-outlined att-icon" aria-hidden="true">{{ fileIcon(file) }}</span>
+              <span class="att-text">
+                <span class="att-name">{{ file.name }}</span>
+                <span class="att-size">{{ size(file.sizeBytes) }}</span>
+              </span>
+              @if (!previewable(file)) {
+                <span class="material-symbols-outlined att-down" aria-hidden="true">download</span>
+              }
+            </button>
+          }
+        }
+        @if (row.message.body) {
+          <div class="bubble" [class.jumbo]="onlyEmoji(row.message.body)" [attr.title]="row.message.sentAt | gxDate: true">{{ row.message.body }}</div>
+        }
+        @if (row.last || row.seen || row.sent) {
+          <div class="meta">
+            @if (row.last) {
+              <span>{{ time(row.message.sentAt) }}</span>
+            }
+            @if (row.seen && seenBy(); as seen) {
+              <img class="seen-avatar" [src]="seen.src" [alt]="seen.label" [attr.title]="seen.label" />
+            } @else if (row.sent) {
+              <span class="material-symbols-outlined sent-icon" role="img" [attr.title]="'chat.sent' | t" [attr.aria-label]="'chat.sent' | t">check_circle</span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+@if (current) {
+  <form class="composer" (submit)="$event.preventDefault(); send()">
+    @if (sendErrorMessage(); as message) {
+      <div class="composer-error" role="alert">{{ message }}</div>
+    }
+    @if (file(); as chosen) {
+      <div class="chosen">
+        <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+        <span class="chosen-name">{{ chosen.name }}</span>
+        <span class="chosen-size">{{ size(chosen.size) }}</span>
+        <button type="button" class="icon-btn small" (click)="removeFile()" [attr.title]="'chat.removeFile' | t" [attr.aria-label]="'chat.removeFile' | t">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+    }
+    <div class="composer-row">
+      <label class="icon-btn attach" [attr.title]="'chat.attach' | t">
+        <input type="file" class="visually-hidden" [accept]="accept" (change)="pickFile($event)" [attr.aria-label]="'chat.attach' | t" />
+        <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+      </label>
+      <app-emoji-picker (picked)="insertEmoji($event)" />
+      <textarea #composer class="composer-input" rows="1" [maxLength]="maxLength" [value]="text()"
+                (input)="onText($any($event.target).value)" (keydown)="onKey($event)"
+                [attr.placeholder]="'chat.placeholder' | t" [attr.aria-label]="'chat.placeholder' | t"></textarea>
+      <button type="submit" class="icon-btn send" [disabled]="!canSend()" [attr.title]="'chat.send' | t" [attr.aria-label]="'chat.send' | t">
+        @if (sending()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        } @else {
+          <span class="material-symbols-outlined" aria-hidden="true">send</span>
+        }
+      </button>
+    </div>
+  </form>
+}
+
+@if (preview(); as file) {
+  <app-file-preview [file]="file" (closed)="closePreview()" (download)="downloadPreview()" />
+}

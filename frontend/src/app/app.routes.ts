@@ -59,6 +59,17 @@ export const routes: Routes = [
       import('./pages/application-detail/application-detail').then((m) => m.ApplicationDetailPage),
   },
   {
+    // Οι συνομιλίες recruiter - υποψηφίου.
+    path: 'messages',
+    canActivate: [roleGuard('CANDIDATE', 'RECRUITER')],
+    loadComponent: () => import('./pages/messages/messages').then((m) => m.MessagesPage),
+  },
+  {
+    path: 'messages/:uuid',
+    canActivate: [roleGuard('CANDIDATE', 'RECRUITER')],
+    loadComponent: () => import('./pages/messages/messages').then((m) => m.MessagesPage),
+  },
+  {
     path: 'companies/:id',
     loadComponent: () => import('./pages/company/company').then((m) => m.CompanyPage),
   },

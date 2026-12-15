@@ -1,0 +1,517 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.avatar {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--gx-line);
+}
+
+.head-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.head-name {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head-company {
+  color: var(--gx-muted);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.head-company:hover {
+  color: var(--gx-text-primary);
+  text-decoration: underline;
+}
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.confirm-text {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.icon-btn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--gx-text-primary);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--gx-primary-soft);
+}
+
+.icon-btn:focus-visible,
+.icon-btn:focus-within {
+  outline: 2px solid var(--gx-text-primary);
+  outline-offset: 1px;
+}
+
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.icon-btn.on {
+  background: var(--gx-tone-amber-bg);
+  color: var(--gx-tone-amber-fg);
+}
+
+.icon-btn.danger:hover {
+  background: var(--gx-tone-red-bg);
+  color: var(--gx-tone-red-fg);
+}
+
+.icon-btn.small {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.icon-btn.small .material-symbols-outlined {
+  font-size: 1.1rem;
+}
+
+.back {
+  display: none;
+}
+
+.thread-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-height: 0;
+  padding: 1rem 0.9rem 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.older-spinner {
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem;
+  color: var(--gx-muted);
+}
+
+.day {
+  display: flex;
+  justify-content: center;
+  margin: 0.9rem 0 0.5rem;
+}
+
+.day span {
+  padding: 0.1rem 0.7rem;
+  border-radius: 1rem;
+  background: var(--gx-line-soft);
+  color: var(--gx-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.row-msg {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-end;
+}
+
+.row-msg.last {
+  margin-bottom: 0.45rem;
+}
+
+.row-msg.mine {
+  justify-content: flex-end;
+}
+
+.bubble-avatar {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  margin-bottom: 1.15rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.bubble-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: flex-start;
+  max-width: min(36rem, 75%);
+}
+
+.mine .bubble-wrap {
+  align-items: flex-end;
+}
+
+.bubble {
+  padding: 0.5rem 0.85rem;
+  border-radius: 1.1rem;
+  background: var(--gx-bubble-other-bg);
+  color: var(--gx-bubble-other-fg);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.mine .bubble {
+  background: var(--gx-bubble-mine-bg);
+  color: var(--gx-bubble-mine-fg);
+}
+
+.row-msg .bubble.jumbo {
+  padding: 0.1rem 0;
+  background: none;
+  color: inherit;
+  font-size: 2.4rem;
+  line-height: 1.2;
+}
+
+/* Όπως στο Messenger: η γωνία προς τον αποστολέα μικραίνει στη σειρά μηνυμάτων. */
+.row-msg:not(.mine):not(.last) .bubble {
+  border-bottom-left-radius: 0.35rem;
+}
+
+.row-msg.mine:not(.last) .bubble {
+  border-bottom-right-radius: 0.35rem;
+}
+
+.meta {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  padding: 0 0.4rem;
+  color: var(--gx-muted);
+  font-size: 0.72rem;
+}
+
+.seen-avatar {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.sent-icon {
+  color: var(--gx-muted);
+  font-size: 0.95rem;
+}
+
+.att-image {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--gx-line);
+  border-radius: 1rem;
+  background: var(--gx-line-soft);
+  cursor: zoom-in;
+}
+
+.att-image img {
+  display: block;
+  max-width: min(16rem, 100%);
+  max-height: 16rem;
+  object-fit: cover;
+}
+
+.att-image-wait {
+  display: grid;
+  place-items: center;
+  width: 10rem;
+  height: 7rem;
+  color: var(--gx-muted);
+}
+
+.att-image:focus-visible,
+.att-file:focus-visible {
+  outline: 2px solid var(--gx-text-primary);
+  outline-offset: 2px;
+}
+
+.att-file {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--gx-line);
+  border-radius: 1rem;
+  background: var(--gx-surface);
+  color: var(--bs-body-color);
+  text-align: left;
+}
+
+.att-file:hover {
+  border-color: var(--gx-text-primary);
+}
+
+.att-icon {
+  flex: none;
+  color: var(--gx-text-primary);
+  font-size: 1.8rem;
+}
+
+.att-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.att-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.att-size {
+  color: var(--gx-muted);
+  font-size: 0.78rem;
+}
+
+.att-down {
+  flex: none;
+  color: var(--gx-muted);
+}
+
+/* ο συντάκτης */
+
+.composer {
+  position: relative;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border-top: 1px solid var(--gx-line);
+}
+
+.composer-error {
+  margin-bottom: 0.4rem;
+  color: var(--gx-tone-red-fg);
+  font-size: 0.85rem;
+}
+
+.chosen {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  max-width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0.25rem 0.3rem 0.25rem 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--gx-primary-soft);
+  font-size: 0.875rem;
+}
+
+.chosen > .material-symbols-outlined {
+  color: var(--gx-text-primary);
+  font-size: 1.1rem;
+}
+
+.chosen-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chosen-size {
+  flex: none;
+  margin-right: auto;
+  color: var(--gx-muted);
+}
+
+.composer-row {
+  display: flex;
+  gap: 0.35rem;
+  align-items: flex-end;
+}
+
+.composer-input {
+  flex: 1;
+  min-width: 0;
+  max-height: 9rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--gx-line-soft);
+  color: var(--bs-body-color);
+  resize: none;
+  field-sizing: content;
+}
+
+.composer-input::placeholder {
+  color: var(--gx-muted);
+}
+
+.composer-input:focus {
+  border-color: var(--gx-text-primary);
+  outline: none;
+}
+
+.send:not(:disabled) {
+  color: var(--gx-text-primary);
+}
+
+.confirm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--gx-line);
+  background: var(--gx-tone-red-bg);
+}
+
+.confirm-bar .confirm-text {
+  flex: 1;
+  color: var(--gx-tone-red-fg);
+}
+
+.thread-alert {
+  margin: 0.75rem 0.75rem 0;
+}
+
+/* Το παράθυρο κάτω δεξιά: πιο σφιχτό, όπως στο Messenger. */
+.head-who {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.15rem 0.3rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.head-who:hover {
+  background: var(--gx-line-soft);
+}
+
+.head-who:focus-visible {
+  outline: 2px solid var(--gx-text-primary);
+}
+
+.head-who .head-name,
+.head-who .head-company {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host(.window) .thread-head {
+  flex-wrap: nowrap;
+  gap: 0.1rem;
+  padding: 0.35rem 0.35rem 0.35rem 0.4rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+:host(.window) .avatar {
+  width: 2rem;
+  height: 2rem;
+}
+
+:host(.window) .head-name {
+  font-size: 0.92rem;
+}
+
+:host(.window) .head-company {
+  font-size: 0.75rem;
+}
+
+:host(.window) .head-actions {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+:host(.window) .icon-btn {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+:host(.window) .icon-btn .material-symbols-outlined {
+  font-size: 1.2rem;
+}
+
+:host(.window) .thread-body {
+  padding: 0.6rem 0.5rem 0.3rem;
+}
+
+:host(.window) .bubble-avatar {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+:host(.window) .bubble-wrap {
+  max-width: 78%;
+}
+
+:host(.window) app-emoji-picker {
+  --emoji-btn: 1.9rem;
+  --emoji-icon: 1.2rem;
+}
+
+:host(.window) .composer {
+  padding: 0.4rem 0.45rem 0.5rem;
+}
+
+/* Ήρθαν μηνύματα που δεν έχει δει: η κεφαλίδα φωτίζεται. */
+:host(.window.fresh) .thread-head {
+  background: var(--gx-bubble-mine-bg);
+  color: var(--gx-bubble-mine-fg);
+}
+
+:host(.window.fresh) .thread-head .icon-btn,
+:host(.window.fresh) .head-company {
+  color: var(--gx-bubble-mine-fg);
+}
+
+@media (max-width: 767.98px) {
+  .back {
+    display: inline-grid;
+  }
+
+  .bubble-wrap {
+    max-width: 82%;
+  }
+}

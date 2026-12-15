@@ -1,0 +1,59 @@
+@if (error(); as message) {
+  <div class="alert alert-warning m-2">{{ message }}</div>
+} @else if (!loaded()) {
+  <ul class="list-unstyled m-0" aria-hidden="true">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <li class="chat-item skeleton"><span class="avatar"></span><span class="lines"><span></span><span></span></span></li>
+    }
+  </ul>
+} @else if (!conversations().length) {
+  <div class="list-empty">
+    <span class="material-symbols-outlined" aria-hidden="true">forum</span>
+    <span>{{ 'chat.none' | t }}</span>
+  </div>
+} @else {
+  <ul class="list-unstyled m-0">
+    @for (conversation of conversations(); track conversation.uuid) {
+      <li>
+        <ng-template #content>
+          <img class="avatar" [src]="picture(conversation.other)" alt="" />
+          <span class="lines">
+            <span class="line">
+              <span class="who">{{ name(conversation) }}</span>
+              <span class="when">{{ when(conversation.lastMessageAt) }}</span>
+            </span>
+            <span class="company">{{ conversation.company.name }}</span>
+            <span class="line">
+              <span class="last">{{ lastLine(conversation) }}</span>
+              @switch (receipt(conversation)) {
+                @case ('seen') {
+                  @let seenBy = 'chat.seenBy' | t: { name: name(conversation), time: (conversation.otherReadAt | gxDate: true) };
+                  <img class="seen-avatar" [src]="picture(conversation.other)" [alt]="seenBy" [attr.title]="seenBy" />
+                }
+                @case ('sent') {
+                  <span class="material-symbols-outlined sent-icon" role="img" [attr.title]="'chat.sent' | t" [attr.aria-label]="'chat.sent' | t">check_circle</span>
+                }
+              }
+              @if (conversation.muted) {
+                <span class="material-symbols-outlined muted-icon" [attr.title]="'chat.muted' | t" [attr.aria-label]="'chat.muted' | t">notifications_off</span>
+              }
+              @if (conversation.unread > 0) {
+                <span class="unread-count" [attr.aria-label]="'chat.unread' | t: { count: conversation.unread }">{{ conversation.unread > 99 ? '99+' : conversation.unread }}</span>
+              }
+            </span>
+          </span>
+        </ng-template>
+        @if (links()) {
+          <a class="chat-item" [routerLink]="['/messages', conversation.uuid]" [class.active]="conversation.uuid === active()"
+             [class.unread]="conversation.unread > 0" [attr.aria-current]="conversation.uuid === active() ? 'page' : null">
+            <ng-container [ngTemplateOutlet]="content" />
+          </a>
+        } @else {
+          <button type="button" class="chat-item" [class.unread]="conversation.unread > 0" (click)="picked.emit(conversation)">
+            <ng-container [ngTemplateOutlet]="content" />
+          </button>
+        }
+      </li>
+    }
+  </ul>
+}

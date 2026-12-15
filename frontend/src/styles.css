@@ -21,6 +21,10 @@
   --gx-card-hover-shadow: 0 0.4rem 1rem rgb(44 60 180 / 14%);
   --gx-warn-bg: #fff8eb;
   --gx-warn-border: #f3d9a4;
+  --gx-bubble-mine-bg: var(--gx-primary); /* τα δικά μου μηνύματα */
+  --gx-bubble-mine-fg: #fff;
+  --gx-bubble-other-bg: #eceef3;
+  --gx-bubble-other-fg: #1f2533;
 
   --gx-paint: #1b2270;
   --gx-paint-soft: rgb(48 80 255 / 12%);
@@ -61,6 +65,9 @@
   --gx-card-hover-shadow: 0 0.4rem 1rem rgb(0 0 0 / 45%);
   --gx-warn-bg: #332701;
   --gx-warn-border: #997404;
+  --gx-bubble-mine-bg: #4257e8;
+  --gx-bubble-other-bg: #283050;
+  --gx-bubble-other-fg: #eef1ff;
 
   --gx-paint: #5b77ff;
   --gx-paint-soft: rgb(79 107 255 / 16%);

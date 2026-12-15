@@ -1,0 +1,19 @@
+@let unread = chat.unread();
+<button #button type="button" class="chat-link" [class.active]="open()" (click)="toggle()"
+        aria-haspopup="dialog" [attr.aria-expanded]="open()" aria-controls="chat-menu-panel"
+        [attr.title]="'nav.messages' | t"
+        [attr.aria-label]="unread ? ('nav.messagesUnread' | t: { count: unread }) : ('nav.messages' | t)">
+  <span class="material-symbols-outlined" aria-hidden="true">chat</span>
+  @if (unread) {
+    <span class="nav-badge" aria-hidden="true">{{ unread > 9 ? '9+' : unread }}</span>
+  }
+</button>
+
+@if (open()) {
+  <div id="chat-menu-panel" class="chat-panel" role="dialog" [attr.aria-label]="'nav.messages' | t">
+    <h2 class="panel-title">{{ 'nav.messages' | t }}</h2>
+    <app-conversation-list class="panel-list" [conversations]="conversations()" [loaded]="loaded()" [error]="errorMessage()"
+                           [links]="false" (picked)="pick($event)" />
+    <a class="panel-all" routerLink="/messages" (click)="close(false)">{{ 'chat.all' | t }}</a>
+  </div>
+}

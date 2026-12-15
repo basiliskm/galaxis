@@ -1,0 +1,102 @@
+.emoji-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: var(--emoji-btn, 2.25rem);
+  height: var(--emoji-btn, 2.25rem);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--gx-text-primary);
+}
+
+.emoji-toggle .material-symbols-outlined {
+  font-size: var(--emoji-icon, 1.5rem);
+}
+
+.emoji-toggle:hover:not(:disabled),
+.emoji-toggle.active {
+  background: var(--gx-primary-soft);
+}
+
+.emoji-toggle:disabled {
+  opacity: 0.45;
+}
+
+.emoji-toggle:focus-visible,
+.emoji-tab:focus-visible,
+.emoji:focus-visible {
+  outline: 2px solid var(--gx-text-primary);
+  outline-offset: 1px;
+}
+
+/* Πάνω από το πεδίο του μηνύματος, στο πλάτος της συνομιλίας. */
+.emoji-panel {
+  position: absolute;
+  bottom: calc(100% + 0.35rem);
+  left: 0.5rem;
+  z-index: 5;
+  width: min(19rem, calc(100% - 1rem));
+  border: 1px solid var(--gx-line);
+  border-radius: 0.75rem;
+  background: var(--bs-body-bg);
+  box-shadow: 0 0.35rem 1.25rem rgb(0 0 0 / 20%);
+  animation: pop 0.14s ease-out;
+}
+
+.emoji-tabs {
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.35rem 0.4rem 0;
+  border-bottom: 1px solid var(--gx-line);
+}
+
+.emoji-tab {
+  flex: 1;
+  padding: 0.25rem 0 0.3rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.emoji-tab.active {
+  border-bottom-color: var(--gx-text-primary);
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.1rem, 1fr));
+  max-height: min(11rem, 40dvh);
+  padding: 0.35rem;
+  overflow-y: auto;
+}
+
+.emoji {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: none;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.emoji:hover,
+.emoji-tab:hover {
+  background: var(--gx-line-soft);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emoji-panel {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@ package gr.aueb.cf.galaxis.service;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.model.Application;
+import gr.aueb.cf.galaxis.model.Message;
 import gr.aueb.cf.galaxis.model.StoredFile;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -25,6 +27,8 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 @Service
 @Slf4j
@@ -33,6 +37,11 @@ public class FileStorageService implements IFileStorageService {
     private static final int MAX_NAME_LENGTH = 255;
     public static final long MAX_IMAGE_BYTES = 2L * 1024 * 1024;
     private static final String IMAGES = "images";
+    private static final String ATTACHMENTS = "messages";
+    public static final String DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    public static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private static final Map<String, String> ATTACHMENT_EXTENSIONS = Map.of(
+            "application/pdf", "pdf", "image/png", "png", "image/jpeg", "jpg", "image/webp", "webp", DOCX, "docx", XLSX, "xlsx");
     private static final Pattern IMAGE_NAME =
             Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(png|jpg|webp)$");
     private static final Map<String, String> IMAGE_TYPES =
@@ -67,7 +76,7 @@ public class FileStorageService implements IFileStorageService {
             throw new UncheckedIOException("Could not store the CV", e);
         }
         log.info("CV stored path={} bytes={}", relative, file.getSize());
-        return new StoredFile(cleanName(file.getOriginalFilename()), Application.CV_CONTENT_TYPE, file.getSize(), relative);
+        return new StoredFile(cleanName(file.getOriginalFilename(), "cv.pdf"), Application.CV_CONTENT_TYPE, file.getSize(), relative);
     }
 
     // Η αίτηση παίρνει δικό της αντίγραφο του βιογραφικού του λογαριασμού: αν ο υποψήφιος το αλλάξει
@@ -163,6 +172,82 @@ public class FileStorageService implements IFileStorageService {
         return new StoredImage(new FileSystemResource(file), IMAGE_TYPES.get(name.substring(name.lastIndexOf('.') + 1)));
     }
 
+    // Συνημμένο μηνύματος: PDF, εικόνα, Word ή Excel, κρίνεται από τα πρώτα bytes και όχι από το όνομα.
+    @Override
+    public StoredFile storeAttachment(MultipartFile file) throws EntityInvalidArgumentException {
+        if (file == null || file.isEmpty()) {
+            throw new EntityInvalidArgumentException("MessageFile", "The file is empty");
+        }
+        if (file.getSize() > Message.MAX_FILE_BYTES) {
+            throw new EntityInvalidArgumentException("MessageFile", "The file must be at most 5 MB");
+        }
+        byte[] content;
+        try {
+            content = file.getBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read the file", e);
+        }
+        String contentType = attachmentType(content);
+        if (contentType == null) {
+            throw new EntityInvalidArgumentException("MessageFile", "The file must be PDF, PNG, JPEG, WebP, Word or Excel");
+        }
+        LocalDate today = LocalDate.now(clock);
+        String relative = "%s/%d/%02d/%s.%s".formatted(ATTACHMENTS, today.getYear(), today.getMonthValue(),
+                UUID.randomUUID(), ATTACHMENT_EXTENSIONS.get(contentType));
+        Path target = root.resolve(relative);
+        try {
+            Files.createDirectories(target.getParent());
+            Files.write(target, content);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not store the file", e);
+        }
+        log.info("Attachment stored path={} bytes={}", relative, content.length);
+        return new StoredFile(cleanName(file.getOriginalFilename(), "file." + ATTACHMENT_EXTENSIONS.get(contentType)),
+                contentType, content.length, relative);
+    }
+
+    @Override
+    public Resource loadAttachment(String storagePath) throws EntityNotFoundException {
+        Path file = root.resolve(storagePath).normalize();
+        if (!file.startsWith(root.resolve(ATTACHMENTS)) || !Files.isRegularFile(file)) {
+            throw new EntityNotFoundException("MessageFile", "The file is missing");
+        }
+        return new FileSystemResource(file);
+    }
+
+    static String attachmentType(byte[] content) {
+        if (content.length >= PDF_SIGNATURE.length
+                && Arrays.equals(Arrays.copyOf(content, PDF_SIGNATURE.length), PDF_SIGNATURE)) {
+            return "application/pdf";
+        }
+        String image = imageExtension(content);
+        if (image != null) {
+            return IMAGE_TYPES.get(image);
+        }
+        if (content.length >= 4 && content[0] == 'P' && content[1] == 'K' && content[2] == 3 && content[3] == 4) {
+            return officeType(content);
+        }
+        return null;
+    }
+
+    // Τα docx / xlsx είναι ZIP: ο φάκελος word/ ή xl/ μέσα του λέει ποιο από τα δύο είναι.
+    private static String officeType(byte[] content) {
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(content))) {
+            ZipEntry entry;
+            for (int i = 0; i < 500 && (entry = zip.getNextEntry()) != null; i++) {
+                if (entry.getName().startsWith("word/")) {
+                    return DOCX;
+                }
+                if (entry.getName().startsWith("xl/")) {
+                    return XLSX;
+                }
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            return null;
+        }
+        return null;
+    }
+
     public static String imageName(String storagePath) {
         return storagePath == null ? null : storagePath.substring(storagePath.lastIndexOf('/') + 1);
     }
@@ -195,10 +280,10 @@ public class FileStorageService implements IFileStorageService {
         }
     }
 
-    private static String cleanName(String original) {
+    private static String cleanName(String original, String fallback) {
         String name = StringUtils.getFilename(StringUtils.cleanPath(original == null ? "" : original.replace('\\', '/')));
         if (name == null || name.isBlank()) {
-            return "cv.pdf";
+            return fallback;
         }
         return name.length() > MAX_NAME_LENGTH ? name.substring(name.length() - MAX_NAME_LENGTH) : name;
     }

@@ -1,0 +1,21 @@
+<div class="preview-backdrop" (click)="closed.emit()">
+  <div class="preview" role="dialog" aria-modal="true" [attr.aria-label]="file().name" (click)="$event.stopPropagation()">
+    <header class="preview-head">
+      <span class="preview-name">{{ file().name }}</span>
+      <button type="button" class="preview-btn" (click)="download.emit()"
+              [attr.title]="'chat.download' | t: { name: file().name }" [attr.aria-label]="'chat.download' | t: { name: file().name }">
+        <span class="material-symbols-outlined" aria-hidden="true">download</span>
+      </button>
+      <button #closeBtn type="button" class="preview-btn" (click)="closed.emit()" [attr.title]="'chat.close' | t" [attr.aria-label]="'chat.close' | t">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <div class="preview-body">
+      @if (file().frame; as frame) {
+        <iframe [src]="frame" [title]="file().name"></iframe>
+      } @else {
+        <img [src]="file().url" [alt]="file().name" />
+      }
+    </div>
+  </div>
+</div>

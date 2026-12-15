@@ -450,6 +450,61 @@ FOLDERS = [
              description='The email is proven by verificationToken (the code of the email) or identityToken '
                          '(Google / GitHub), never both. Only with identityToken may the password be left out.'),
     ]),
+    ('15. Messages', 'A recruiter of the company writes to a candidate who applied there; the candidate answers but '
+                     'cannot start. Text and files (PDF, PNG, JPEG, WebP, Word, Excel, up to 5 MB). The live '
+                     'notifications come from GET /api/events (text/event-stream) and are not part of this collection.', [
+        step('A candidate cannot start a conversation', 'POST', '/api/conversations', auth=CANDIDATE, expect=403,
+             body={'applicationUuid': '{{applicationUuid}}'}),
+        step('The recruiter starts one from the application', 'POST', '/api/conversations', auth=RECRUITER,
+             body={'applicationUuid': '{{applicationUuid}}'}, save={'conversationUuid': 'uuid'},
+             check={'recruiter': True, 'company.name': 'Postman Co {{run}}', 'other.fullName': 'Maria Candidate'},
+             description='The application must be one of the company of the recruiter. Until the first message, '
+                         'nobody sees the conversation in the list.'),
+        step('The same pair, the same conversation', 'POST', '/api/conversations', auth=RECRUITER,
+             body={'applicationUuid': '{{applicationUuid}}'}, check={'uuid': '{{conversationUuid}}'}),
+        step('The recruiter writes', 'POST', '/api/conversations/{{conversationUuid}}/messages', auth=RECRUITER,
+             expect=201, form={'body': 'Hello Maria! When are you free for a call?'}, check={'mine': True},
+             description='multipart/form-data: the text in the body part, a file in the file part, or both.'),
+        step('And sends a PDF', 'POST', '/api/conversations/{{conversationUuid}}/messages', auth=RECRUITER,
+             expect=201, form={'file': 'sample-cv.pdf'}, save={'messageId': 'id'},
+             check={'file.contentType': 'application/pdf', 'file.name': 'sample-cv.pdf'},
+             description='The type comes from the first bytes of the file, not from its name.'),
+        step('A message needs text or a file', 'POST', '/api/conversations/{{conversationUuid}}/messages',
+             auth=RECRUITER, expect=400, code='MessageInvalidArgument', form={'body': '   '}),
+        step('The candidate has one conversation with unread messages', 'GET', '/api/conversations/unread',
+             auth=CANDIDATE, check={'count': 1}, description='The number on the messages icon of the navbar.'),
+        step('The candidate reads the messages', 'GET', '/api/conversations/{{conversationUuid}}/messages',
+             auth=CANDIDATE, check={'0.body': 'Hello Maria! When are you free for a call?', '0.mine': False},
+             description='The newest 30, oldest first; ?before={id} gives the ones before.'),
+        step('The candidate opens the PDF', 'GET', '/api/conversations/{{conversationUuid}}/messages/{{messageId}}/file',
+             auth=CANDIDATE, binary='inline',
+             description='PDF and images open in the browser (inline); Word and Excel download (attachment).'),
+        step('Read', 'POST', '/api/conversations/{{conversationUuid}}/read', auth=CANDIDATE, expect=204),
+        step('Nothing unread any more', 'GET', '/api/conversations/{{conversationUuid}}', auth=CANDIDATE,
+             check={'unread': 0}),
+        step('The candidate answers', 'POST', '/api/conversations/{{conversationUuid}}/messages', auth=CANDIDATE,
+             expect=201, form={'body': 'Thank you! Tomorrow at 10:00 works for me.'}),
+        step('The recruiter has the answer unread', 'GET', '/api/conversations/{{conversationUuid}}', auth=RECRUITER,
+             check={'unread': 1, 'lastMessage.body': 'Thank you! Tomorrow at 10:00 works for me.'},
+             description='otherReadAt says until when the candidate read: the "Seen" of the screen.'),
+        step('The candidate mutes it', 'PUT', '/api/conversations/{{conversationUuid}}/mute', auth=CANDIDATE,
+             body={'muted': True}, check={'muted': True}),
+        step('A new message while muted', 'POST', '/api/conversations/{{conversationUuid}}/messages', auth=RECRUITER,
+             expect=201, form={'body': 'Great, talk to you tomorrow.'}),
+        step('A muted conversation does not count', 'GET', '/api/conversations/unread', auth=CANDIDATE,
+             check={'count': 0}, description='It still shows in the list, in bold, with its unread messages.'),
+        step('Administrators have no conversations', 'GET', '/api/conversations', auth=ADMIN, expect=403),
+        step('Another company does not see it', 'GET', '/api/conversations/{{conversationUuid}}', auth=EMPLOYER,
+             expect=404, code='ConversationNotFound'),
+        step('The candidate deletes it, for herself', 'DELETE', '/api/conversations/{{conversationUuid}}',
+             auth=CANDIDATE, expect=204),
+        step('The recruiter still has it', 'GET', '/api/conversations/{{conversationUuid}}', auth=RECRUITER,
+             check={'uuid': '{{conversationUuid}}'}),
+        step('The recruiter deletes it too', 'DELETE', '/api/conversations/{{conversationUuid}}', auth=RECRUITER,
+             expect=204, description='Deleted by both: the messages and their files are gone for good.'),
+        step('It is gone', 'GET', '/api/conversations/{{conversationUuid}}', auth=RECRUITER, expect=404,
+             code='ConversationNotFound'),
+    ]),
 ]
 
 # Postman
@@ -469,7 +524,8 @@ def js_path(path):
 def tests(s):
     lines = [f'pm.test("Status {s["expect"]}", () => pm.response.to.have.status({s["expect"]}));']
     if s['binary']:
-        lines.append('pm.test("A PDF attachment", () => pm.expect(pm.response.headers.get("Content-Disposition")).to.include("attachment"));')
+        disposition = 'inline' if s['binary'] == 'inline' else 'attachment'
+        lines.append(f'pm.test("A file ({disposition})", () => pm.expect(pm.response.headers.get("Content-Disposition")).to.include("{disposition}"));')
         return lines
     if s['save'] or s['check'] or s['code'] or s['mail_code']:
         lines.append('const body = pm.response.json();')
@@ -660,8 +716,9 @@ def verify(env_path):
             body = None
             if not s['binary'] and raw and 'json' in (response_headers.get('Content-Type') or ''):
                 body = json.loads(raw)
-            if s['binary'] and 'attachment' not in (response_headers.get('Content-Disposition') or ''):
-                problems.append('no attachment')
+            disposition = 'inline' if s['binary'] == 'inline' else 'attachment'
+            if s['binary'] and disposition not in (response_headers.get('Content-Disposition') or ''):
+                problems.append('no ' + disposition)
             if not problems:
                 for var, path in s['save'].items():
                     variables[var] = get(body, path)

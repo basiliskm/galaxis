@@ -27,6 +27,11 @@ public class UploadedFiles {
         return cv;
     }
 
+    // Ένα νέο αρχείο που μένει μόνο αν περάσει το commit.
+    public void removeUnlessCommitted(String newPath) {
+        afterCompletion(null, newPath);
+    }
+
     public void remove(String oldPath) {
         afterCompletion(oldPath, null);
     }
