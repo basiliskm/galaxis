@@ -211,15 +211,14 @@ public class User extends AbstractEntity implements UserDetails {
 
     /** Η γλώσσα των email (el / en), ή null όσο δεν την ξέρουμε (τότε en). */
     public String getLanguage() {
-        return details == null ? null : details.getLanguage();
+        return details == null || details.getLanguage() == null ? null : details.getLanguage().code();
     }
 
     public void changeLanguage(String language) {
-        if (!"el".equals(language) && !"en".equals(language)) {
-            throw new IllegalArgumentException("Language must be el or en");
-        }
+        Language chosen = Language.ofCode(language)
+                .orElseThrow(() -> new IllegalArgumentException("Language must be el or en"));
         if (details != null) {
-            details.changeLanguage(language);
+            details.changeLanguage(chosen);
         }
     }
 

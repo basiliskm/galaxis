@@ -71,8 +71,8 @@ class CodeListAdminIntegrationTest {
 
         List<String> codes = JsonPath.read(body, "$[*].code");
         List<String> editable = JsonPath.read(body, "$[?(@.editable == true)].code");
-        assertThat(codes).hasSize(18).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "COMPANY_SIZE", "EXPERIENCE_LEVEL", "IDENTITY_PROVIDER",
-                "NOTIFICATION_TYPE",
+        assertThat(codes).hasSize(19).contains("APP_ROLES", "APPLICATION_STATUS", "CITY", "COMPANY_SIZE", "EXPERIENCE_LEVEL", "IDENTITY_PROVIDER",
+                "NOTIFICATION_TYPE", "LANGUAGE",
                 "SECTOR", "TECH_GROUP", "TECHNOLOGY").doesNotContain("SKILL_LEVEL", "APPROVAL_STATUS");
         assertThat(editable).containsExactly("CITY", "COMPANY_SIZE", "EMPLOYMENT_STATUS", "JOB_CATEGORY", "SECTOR",
                 "TECH_GROUP", "TECHNOLOGY");

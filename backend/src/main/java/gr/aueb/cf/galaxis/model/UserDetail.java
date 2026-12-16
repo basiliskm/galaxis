@@ -1,6 +1,7 @@
 package gr.aueb.cf.galaxis.model;
 
 import gr.aueb.cf.galaxis.model.converter.AccountStatusConverter;
+import gr.aueb.cf.galaxis.model.converter.LanguageConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -61,9 +62,10 @@ public class UserDetail extends AbstractEntity {
     @Column(name = "github_username", length = 39)
     private String githubUsername;
 
-    // Η γλώσσα των email (el / en): η τελευταία που διάλεξε στην εφαρμογή. Κενή = en.
-    @Column(name = "language", length = 2)
-    private String language;
+    // Η γλώσσα των email (λίστα LANGUAGE, V36): η τελευταία που διάλεξε στην εφαρμογή. Κενή = αγγλικά.
+    @Convert(converter = LanguageConverter.class)
+    @Column(name = "language_id")
+    private Language language;
 
     @Column(name = "email_notifications", nullable = false)
     private boolean emailNotifications = true;
@@ -101,7 +103,7 @@ public class UserDetail extends AbstractEntity {
         this.githubUsername = githubUsername;
     }
 
-    void changeLanguage(String language) {
+    void changeLanguage(Language language) {
         this.language = language;
     }
 

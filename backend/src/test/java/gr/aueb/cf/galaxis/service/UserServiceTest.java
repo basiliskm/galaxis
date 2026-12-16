@@ -33,6 +33,7 @@ import gr.aueb.cf.galaxis.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import jakarta.persistence.EntityManager;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -81,6 +82,7 @@ class UserServiceTest {
     @Mock private ApplicationEventPublisher events;
     @Mock private UploadedFiles uploadedFiles;
     @Mock private OAuthLoginService oauthLoginService;
+    @Mock private EntityManager entityManager;
 
     private UserService userService;
 
@@ -104,7 +106,7 @@ class UserServiceTest {
     void setUp() {
         userService = new UserService(userRepository, recruiterProfileRepository, companyRepository,
                 codeListService, loginHistory, verificationService, passwordEncoder, mapper, accountEraser, events,
-                new TechnologyChoices(codeListService), CLOCK, uploadedFiles, oauthLoginService);
+                new TechnologyChoices(codeListService), CLOCK, uploadedFiles, oauthLoginService, entityManager);
     }
 
     private static CandidateRegisterDTO candidate(String username, String email) {

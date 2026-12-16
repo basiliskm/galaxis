@@ -36,6 +36,8 @@ import gr.aueb.cf.galaxis.model.VerificationPurpose;
 import gr.aueb.cf.galaxis.repository.CompanyRepository;
 import gr.aueb.cf.galaxis.repository.RecruiterProfileRepository;
 import gr.aueb.cf.galaxis.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -71,6 +73,7 @@ public class UserService implements IUserService {
     private final Clock clock;
     private final UploadedFiles uploadedFiles;
     private final OAuthLoginService oauthLoginService;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional(rollbackFor = { EntityAlreadyExistsException.class, EntityInvalidArgumentException.class,
@@ -268,8 +271,12 @@ public class UserService implements IUserService {
         return company;
     }
 
-    // Κάθε εταιρεία κρατά τουλάχιστον έναν ενεργό Head of HR.
+    // Κάθε εταιρεία κρατά τουλάχιστον έναν ενεργό Head of HR. Πρώτα κλειδώνει την εταιρεία (V35): δύο ταυτόχρονες
+    // αφαιρέσεις βλέπουν η καθεμία τον άλλον ως Head of HR, και χωρίς κλείδωμα θα περνούσαν και οι δύο.
     private void ensureAnotherActiveHr(RecruiterProfile leaving) throws EntityInvalidArgumentException {
+        // Ρητό lock στην ίδια την οντότητα: η εταιρεία είναι συνήθως ήδη φορτωμένη (requireHrOf), και ένα query
+        // με @Lock δεν ανεβάζει τότε την έκδοσή της.
+        entityManager.lock(leaving.getCompany(), LockModeType.OPTIMISTIC_FORCE_INCREMENT);
         boolean another = recruiterProfileRepository.findAllByCompanyOrderByIdAsc(leaving.getCompany()).stream()
                 .anyMatch(other -> !other.equals(leaving) && other.isHr() && other.getUser().isActive());
         if (!another) {
