@@ -1,0 +1,20 @@
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+  <h1 class="h3 m-0 me-auto">{{ 'notifications.title' | t }}</h1>
+  <div class="form-check form-switch m-0">
+    <input class="form-check-input" type="checkbox" role="switch" id="unread-only"
+           [checked]="unreadOnly()" (change)="setUnreadOnly($any($event.target).checked)" />
+    <label class="form-check-label" for="unread-only">{{ 'notifications.unreadOnly' | t }}</label>
+  </div>
+  <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!center.unread()" (click)="markAllRead()">
+    <span class="material-symbols-outlined align-middle me-1" aria-hidden="true">done_all</span>{{ 'notifications.markAllRead' | t }}
+  </button>
+</div>
+
+<div class="card notes-card">
+  <app-notification-list [notifications]="notifications()" [loaded]="loaded()" [error]="errorMessage()" (picked)="pick($event)" />
+  @if (more()) {
+    <button type="button" class="btn btn-link more" [disabled]="loadingMore()" (click)="loadMore()">
+      {{ 'notifications.more' | t }}
+    </button>
+  }
+</div>

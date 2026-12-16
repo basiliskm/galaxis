@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { TranslatePipe } from '../../core/i18n/i18n.pipes';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { Category } from '../../shared/interfaces/category';
@@ -9,17 +10,19 @@ import { Company } from '../../shared/interfaces/company';
 import { LookupService } from '../../shared/services/lookup.service';
 import { CompanyOrbit } from './company-orbit/company-orbit';
 import { JobSearch } from './job-search/job-search';
+import { NotificationPanel } from './notification-panel/notification-panel';
 import { REMOTE } from './places';
 import { Loader } from '../../components/loader/loader';
 
 @Component({
   selector: 'app-home',
-  imports: [TranslatePipe, JobSearch, CompanyOrbit, Loader],
+  imports: [TranslatePipe, JobSearch, CompanyOrbit, Loader, NotificationPanel],
   templateUrl: './home.html',
 })
 export class Home implements OnInit {
   private readonly lookupService = inject(LookupService);
   private readonly i18n = inject(I18nService);
+  protected readonly auth = inject(AuthService);
 
   readonly categories = signal<Category[]>([]);
   readonly companies = signal<Company[]>([]);

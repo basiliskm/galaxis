@@ -70,6 +70,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/messages/messages').then((m) => m.MessagesPage),
   },
   {
+    // Το κέντρο ειδοποιήσεων: όλες, με σελίδες (docs/02 §29).
+    path: 'notifications',
+    canActivate: [roleGuard('CANDIDATE', 'RECRUITER')],
+    loadComponent: () => import('./pages/notifications/notifications').then((m) => m.NotificationsPage),
+  },
+  {
     path: 'companies/:id',
     loadComponent: () => import('./pages/company/company').then((m) => m.CompanyPage),
   },

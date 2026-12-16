@@ -1,3 +1,7 @@
+@if (auth.hasRole('CANDIDATE', 'RECRUITER')) {
+  <app-notification-panel />
+}
+
 <app-job-search [categories]="categories()" [cities]="cities()" (whereChange)="where.set($event)" />
 
 @if (loading()) {

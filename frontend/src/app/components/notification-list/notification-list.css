@@ -1,0 +1,162 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.note-item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: calc(100% - 0.8rem);
+  margin: 0.1rem 0.4rem;
+  padding: 0.55rem 0.6rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+  color: var(--bs-body-color);
+  text-align: left;
+}
+
+.note-item:hover {
+  background: var(--gx-line-soft);
+}
+
+.note-item.unread {
+  background: var(--gx-primary-soft);
+}
+
+.note-item.unread:hover {
+  background: var(--gx-line-soft);
+}
+
+.note-item:focus-visible {
+  outline: 2px solid var(--gx-text-primary);
+  outline-offset: -2px;
+}
+
+/* Το avatar με το εικονίδιο του γεγονότος κάτω δεξιά, όπως στο Facebook. */
+.badge-wrap {
+  position: relative;
+  flex: none;
+}
+
+.avatar {
+  display: block;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--gx-line-soft);
+}
+
+.avatar-icon {
+  display: grid;
+  place-items: center;
+  color: var(--gx-muted);
+}
+
+.type-icon {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.2rem;
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: var(--gx-btn-bg);
+  color: #fff;
+  font-size: 0.9rem;
+  box-shadow: 0 0 0 2px var(--bs-body-bg);
+}
+
+.lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.unread .text {
+  font-weight: 600;
+}
+
+.when {
+  color: var(--gx-muted);
+  font-size: 0.75rem;
+}
+
+.unread .when {
+  color: var(--gx-text-primary);
+  font-weight: 600;
+}
+
+.dot {
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--gx-text-primary);
+}
+
+.list-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 1.5rem 1rem;
+  color: var(--gx-muted);
+  text-align: center;
+}
+
+.list-empty .material-symbols-outlined {
+  font-size: 2rem;
+}
+
+/* Σκελετός όσο φορτώνει. */
+.skeleton {
+  pointer-events: none;
+}
+
+.skeleton .avatar,
+.skeleton .lines span {
+  background: var(--gx-line-soft);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.skeleton .lines {
+  gap: 0.4rem;
+}
+
+.skeleton .lines span {
+  height: 0.7rem;
+  border-radius: 0.3rem;
+}
+
+.skeleton .lines span:last-child {
+  width: 40%;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton .avatar,
+  .skeleton .lines span {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@ import { Subject, debounceTime } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { ChatEvent, ChatEventName } from '../../shared/interfaces/conversation';
+import { AppNotification, NotificationLive } from '../../shared/interfaces/notification';
 import { ConversationService } from '../../shared/services/conversation.service';
 import { AuthService } from '../auth/auth.service';
 
@@ -28,6 +29,10 @@ export class ChatEventsService {
 
   private readonly stream = new Subject<ChatEvent>();
   readonly events$ = this.stream.asObservable();
+
+  // Οι ειδοποιήσεις (V33) περνούν από την ίδια σύνδεση· τις κρατά το NotificationCenterService.
+  private readonly notificationStream = new Subject<NotificationLive>();
+  readonly notifications$ = this.notificationStream.asObservable();
 
   // Πόσες συνομιλίες έχουν αδιάβαστα (χωρίς τις σε σίγαση): το σήμα της μπάρας.
   readonly unread = signal(0);
@@ -135,6 +140,20 @@ export class ChatEventsService {
     if (name === 'ready') {
       this.attempt = 0;
       this.refreshUnread();
+      // ό,τι ήρθε όσο η σύνδεση ήταν κομμένη
+      this.notificationStream.next({ kind: 'sync' });
+      return;
+    }
+    if (name === 'notifications') {
+      this.notificationStream.next({ kind: 'sync' });
+      return;
+    }
+    if (name === 'notification') {
+      try {
+        this.notificationStream.next({ kind: 'new', notification: JSON.parse(data.join('\n')) as AppNotification });
+      } catch {
+        // ένα χαλασμένο μήνυμα δεν σταματά τη ροή
+      }
       return;
     }
     if (!EVENT_NAMES.includes(name) || !data.length) {

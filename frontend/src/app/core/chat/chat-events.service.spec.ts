@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 
 import { User } from '../../shared/interfaces/user';
 import { ChatEvent } from '../../shared/interfaces/conversation';
+import { NotificationLive } from '../../shared/interfaces/notification';
 import { ConversationService } from '../../shared/services/conversation.service';
 import { AuthService } from '../auth/auth.service';
 import { CHAT_FETCH, ChatEventsService, RECONNECT_MS } from './chat-events.service';
@@ -76,6 +77,28 @@ describe('ChatEventsService', () => {
     expect(events[1]).toMatchObject({ name: 'read', readAt: '2026-12-15T09:01:00Z' });
     // Το «ready» φέρνει το σήμα της μπάρας.
     expect(service.unread()).toBe(2);
+  });
+
+  it('passes the notifications on their own stream: a new one, and a sync at the connection and after a read', async () => {
+    const notification = { uuid: 'n-1', type: 'NEW_APPLICATION', status: 'SUBMITTED', read: false };
+    fetchFn.mockResolvedValue(stream([
+      'event:ready\ndata:{}\n\n',
+      `event:notification\ndata:${JSON.stringify(notification)}\n\n`,
+      'event:notifications\ndata:{}\n\n',
+      'event:notification\ndata:{broken\n\n',
+    ]));
+    const service = setUp();
+    const live: NotificationLive[] = [];
+    const chat: ChatEvent[] = [];
+    service.notifications$.subscribe((event) => live.push(event));
+    service.events$.subscribe((event) => chat.push(event));
+
+    await vi.waitFor(() => expect(live.length).toBe(3));
+    expect(live[0]).toEqual({ kind: 'sync' });
+    expect(live[1]).toEqual({ kind: 'new', notification });
+    expect(live[2]).toEqual({ kind: 'sync' });
+    // Δεν μπερδεύονται με τα μηνύματα των συνομιλιών.
+    expect(chat).toEqual([]);
   });
 
   it('does not connect for a visitor or an administrator, and stops at the logout', () => {

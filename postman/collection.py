@@ -505,6 +505,31 @@ FOLDERS = [
         step('It is gone', 'GET', '/api/conversations/{{conversationUuid}}', auth=RECRUITER, expect=404,
              code='ConversationNotFound'),
     ]),
+    ('16. Notification centre', 'The bell of the navbar and the panel at the top of the home page. The company hears of '
+                                'new applications and of the answers of the candidate; the candidate of every step '
+                                'of the company. New ones also arrive live as the event notification of GET '
+                                '/api/events, which is not part of this collection.', [
+        step('The recruiter has three unread', 'GET', '/api/notifications/unread', auth=RECRUITER,
+             check={'count': 3}, description='The number on the bell: the application, the accepted offer and the '
+                                             'filled job of folder 4.'),
+        step('Newest first', 'GET', '/api/notifications?page=0&size=10', auth=RECRUITER,
+             save={'notificationUuid': 'content.2.uuid'},
+             check={'content.0.type': 'POSTING_FILLED', 'content.1.status': 'HIRED',
+                    'content.1.candidate.fullName': 'Maria Candidate', 'content.2.type': 'NEW_APPLICATION'},
+             description='No text is stored: the screen writes it from type and status, in the language of the user.'),
+        step('The candidate heard of every step', 'GET', '/api/notifications', auth=CANDIDATE,
+             check={'totalElements': 3, 'content.0.status': 'OFFERED', 'content.1.status': 'INTERVIEW',
+                    'content.2.status': 'SCREENING'}),
+        step('Only your own', 'POST', '/api/notifications/{{notificationUuid}}/read', auth=CANDIDATE, expect=404,
+             code='NotificationNotFound'),
+        step('Read one', 'POST', '/api/notifications/{{notificationUuid}}/read', auth=RECRUITER,
+             check={'uuid': '{{notificationUuid}}', 'read': True},
+             description='The screen does this when the user opens the notification.'),
+        step('Unread only', 'GET', '/api/notifications?unread=true', auth=RECRUITER, check={'totalElements': 2}),
+        step('Read all', 'POST', '/api/notifications/read', auth=RECRUITER, expect=204),
+        step('Nothing unread any more', 'GET', '/api/notifications/unread', auth=RECRUITER, check={'count': 0}),
+        step('Administrators have no notifications', 'GET', '/api/notifications', auth=ADMIN, expect=403),
+    ]),
 ]
 
 # Postman

@@ -55,6 +55,9 @@
       </div>
 
       @if (auth.loggedIn()) {
+        @if (auth.hasRole('CANDIDATE', 'RECRUITER')) {
+          <app-notification-menu />
+        }
         <app-account-menu />
       } @else {
         <a class="btn btn-sm btn-outline-light" routerLink="/login">{{ 'nav.login' | t }}</a>

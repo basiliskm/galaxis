@@ -1,0 +1,18 @@
+@let unread = center.unread();
+<!-- Μόνο όταν υπάρχει κάτι νέο: χωρίς αδιάβαστες η αρχική ξεκινά κατευθείαν με την αναζήτηση (απόφαση χρήστη 16/12). -->
+@if (unread) {
+  <section class="card notes-panel mb-4" aria-labelledby="home-notifications-title">
+    <div class="panel-head">
+      <span class="material-symbols-outlined head-icon" aria-hidden="true">notifications_active</span>
+      <h2 id="home-notifications-title" class="panel-title">{{ 'notifications.home' | t }}</h2>
+      <span class="badge rounded-pill new-count">{{ 'notifications.homeUnread' | t: { count: unread } }}</span>
+      <span class="ms-auto d-flex flex-wrap gap-3">
+        <button type="button" class="btn btn-link btn-sm p-0 panel-link" (click)="center.markAllRead()">
+          {{ 'notifications.markAllRead' | t }}
+        </button>
+        <a class="panel-link" routerLink="/notifications">{{ 'notifications.all' | t }}</a>
+      </span>
+    </div>
+    <app-notification-list [notifications]="shown()" [loaded]="center.loaded()" [error]="errorMessage()" (picked)="pick($event)" />
+  </section>
+}

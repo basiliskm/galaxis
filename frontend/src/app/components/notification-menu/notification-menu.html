@@ -1,0 +1,26 @@
+@let unread = center.unread();
+<button #button type="button" class="btn btn-sm btn-outline-light bell" [class.active]="open()" (click)="toggle()"
+        aria-haspopup="dialog" [attr.aria-expanded]="open()" aria-controls="notification-panel"
+        [attr.title]="'notifications.bell' | t"
+        [attr.aria-label]="unread ? ('notifications.bellUnread' | t: { count: unread }) : ('notifications.bell' | t)">
+  <span class="material-symbols-outlined" aria-hidden="true">{{ unread ? 'notifications_unread' : 'notifications' }}</span>
+  @if (unread) {
+    <span class="bell-badge" aria-hidden="true">{{ unread > 9 ? '9+' : unread }}</span>
+  }
+</button>
+
+@if (open()) {
+  <div id="notification-panel" class="note-panel" role="dialog" [attr.aria-label]="'notifications.title' | t">
+    <div class="panel-head">
+      <h2 class="panel-title">{{ 'notifications.title' | t }}</h2>
+      @if (unread) {
+        <button type="button" class="btn btn-link btn-sm panel-action" (click)="center.markAllRead()">
+          {{ 'notifications.markAllRead' | t }}
+        </button>
+      }
+    </div>
+    <app-notification-list class="panel-list" [notifications]="center.recent()" [loaded]="center.loaded()"
+                           [error]="errorMessage()" (picked)="pick($event)" />
+    <a class="panel-all" routerLink="/notifications" (click)="close(false)">{{ 'notifications.all' | t }}</a>
+  </div>
+}

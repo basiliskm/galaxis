@@ -1,0 +1,16 @@
+.notes-card {
+  max-width: 48rem;
+  padding: 0.4rem 0;
+}
+
+.more {
+  align-self: center;
+  margin: 0.25rem 0 0.4rem;
+  color: var(--gx-text-primary);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.more:hover {
+  text-decoration: underline;
+}

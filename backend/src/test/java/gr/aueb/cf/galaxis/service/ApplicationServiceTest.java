@@ -76,6 +76,7 @@ class ApplicationServiceTest {
     @Mock private RecruiterProfileRepository recruiterProfileRepository;
     @Mock private IFileStorageService storage;
     @Mock private UserRepository userRepository;
+    @Mock private Notifier notifier;
     @Spy private Mapper mapper;
 
     private ApplicationService service;
@@ -93,7 +94,7 @@ class ApplicationServiceTest {
     @BeforeEach
     void setUp() {
         service = new ApplicationService(applicationRepository, postingRepository, recruiterProfileRepository,
-                userRepository, storage, mapper, CLOCK);
+                userRepository, storage, notifier, mapper, CLOCK);
     }
 
     @AfterEach
@@ -165,6 +166,7 @@ class ApplicationServiceTest {
             assertThat(change.toStatus()).isEqualTo("SUBMITTED");
         });
         verify(applicationRepository).save(any(Application.class));
+        verify(notifier).applicationSubmitted(any(Application.class));
     }
 
     @Test
@@ -368,6 +370,11 @@ class ApplicationServiceTest {
         ApplicationStatusChange last = eleni1.getStatusChanges().getLast();
         assertThat(last.getChangedBy()).isNull();
         assertThat(last.getComment()).isNull();
+        // η εταιρεία μαθαίνει την αποδοχή και ότι καλύφθηκε· η Ελένη ότι η θέση καλύφθηκε
+        InOrder order = inOrder(notifier);
+        order.verify(notifier).statusChanged(maria1, null);
+        order.verify(notifier).closedBecauseFilled(eleni1);
+        order.verify(notifier).postingFilled(posting);
     }
 
     @Test
@@ -381,6 +388,8 @@ class ApplicationServiceTest {
 
         assertThat(posting.getStatus()).isEqualTo(JobPostingStatus.OPEN);
         verify(applicationRepository, never()).findAllByPostingAndStatusIn(any(), any());
+        verify(notifier).statusChanged(application, null);
+        verify(notifier, never()).postingFilled(any());
     }
 
     @Test
@@ -417,6 +426,11 @@ class ApplicationServiceTest {
         assertThat(result.interviews().getLast().roundNumber()).isEqualTo(2);
         assertThat(result.interviews().getLast().location()).isEqualTo("https://meet.example/abc");
         assertThat(result.interviews().getLast().notes()).isNull();
+        // η ειδοποίηση δείχνει τη νέα συνέντευξη, που γράφεται πρώτα
+        InOrder order = inOrder(applicationRepository, notifier);
+        order.verify(applicationRepository).flush();
+        order.verify(notifier).statusChanged(org.mockito.ArgumentMatchers.eq(application),
+                org.mockito.ArgumentMatchers.argThat(interview -> interview.getRoundNumber() == 2));
     }
 
     // στατιστικά

@@ -16,10 +16,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 // Οι ανοιχτές συνδέσεις (Server-Sent Events) κάθε χρήστη, μία ανά καρτέλα. Τα events φεύγουν μόνο μετά το commit.
+// Από το V33 περνούν από εδώ και οι ειδοποιήσεις (notification / notifications).
 @Component
 @Slf4j
 public class ChatEvents {
     static final long TIMEOUT_MILLIS = Duration.ofMinutes(30).toMillis();
+    // νέα ειδοποίηση, με την ειδοποίηση· «διαβάστηκαν», για τις άλλες καρτέλες του ίδιου χρήστη
+    public static final String NOTIFICATION = "notification";
+    public static final String NOTIFICATIONS_READ = "notifications";
 
     private final Map<Long, Set<SseEmitter>> emitters = new ConcurrentHashMap<>();
 
@@ -43,12 +47,21 @@ public class ChatEvents {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void on(ChatEvent event) {
-        Set<SseEmitter> open = emitters.get(event.userId());
+        push(event.userId(), event.name(), event.payload());
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(NotificationEvent event) {
+        push(event.userId(), event.name(), event.payload());
+    }
+
+    private void push(Long userId, String name, Object payload) {
+        Set<SseEmitter> open = emitters.get(userId);
         if (open == null) {
             return;
         }
         for (SseEmitter emitter : open) {
-            send(event.userId(), emitter, SseEmitter.event().name(event.name()).data(event.payload()));
+            send(userId, emitter, SseEmitter.event().name(name).data(payload));
         }
     }
 
@@ -89,5 +102,9 @@ public class ChatEvents {
     }
 
     public record Disconnect(Long userId) {
+    }
+
+    // payload: NotificationReadOnlyDTO για το notification, κενό αντικείμενο για το notifications.
+    public record NotificationEvent(Long userId, String name, Object payload) {
     }
 }

@@ -87,6 +87,8 @@ public class SecurityConfiguration {
                         // Συνομιλίες: τις ξεκινά μόνο ο recruiter· ο admin δεν τις βλέπει.
                         .requestMatchers(HttpMethod.POST, "/api/conversations").hasRole("RECRUITER")
                         .requestMatchers("/api/conversations/**").hasAnyRole("CANDIDATE", "RECRUITER")
+                        // Ειδοποιήσεις: για αιτήσεις και αγγελίες, άρα μόνο υποψήφιοι και recruiters (V33).
+                        .requestMatchers("/api/notifications", "/api/notifications/**").hasAnyRole("CANDIDATE", "RECRUITER")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))

@@ -60,7 +60,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
-@Import({ ApplicationService.class, Mapper.class, ClockConfig.class, JpaAuditingConfig.class })
+@Import({ ApplicationService.class, Notifier.class, Mapper.class, ClockConfig.class, JpaAuditingConfig.class })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers(disabledWithoutDocker = true)

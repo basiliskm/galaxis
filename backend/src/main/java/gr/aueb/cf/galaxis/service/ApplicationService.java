@@ -16,6 +16,7 @@ import gr.aueb.cf.galaxis.model.Application;
 import gr.aueb.cf.galaxis.model.ApplicationAction.Side;
 import gr.aueb.cf.galaxis.model.ApplicationStatus;
 import gr.aueb.cf.galaxis.model.Company;
+import gr.aueb.cf.galaxis.model.Interview;
 import gr.aueb.cf.galaxis.model.JobPosting;
 import gr.aueb.cf.galaxis.model.RecruiterProfile;
 import gr.aueb.cf.galaxis.model.Role;
@@ -55,6 +56,7 @@ public class ApplicationService implements IApplicationService {
     private final RecruiterProfileRepository recruiterProfileRepository;
     private final UserRepository userRepository;
     private final IFileStorageService fileStorageService;
+    private final Notifier notifier;
     private final Mapper mapper;
     private final Clock clock;
 
@@ -81,6 +83,7 @@ public class ApplicationService implements IApplicationService {
         } catch (DataIntegrityViolationException e) {
             throw alreadyApplied();
         }
+        notifier.applicationSubmitted(application);
 
         log.info("Application submitted uuid={} posting={} candidate={}",
                 application.getUuid(), postingUuid, candidate.getUuid());
@@ -158,6 +161,7 @@ public class ApplicationService implements IApplicationService {
         RecruiterProfile profile = requireProfile(actor);
         Application application = companyApplication(uuid, profile);
         application.screen(profile, comment);
+        notifier.statusChanged(application, null);
         return done(application, Side.COMPANY, "screened");
     }
 
@@ -168,8 +172,11 @@ public class ApplicationService implements IApplicationService {
             EntityInvalidArgumentException {
         RecruiterProfile profile = requireProfile(actor);
         Application application = companyApplication(uuid, profile);
-        application.scheduleInterview(profile, dto.scheduledAt(), blankToNull(dto.location()),
+        Interview interview = application.scheduleInterview(profile, dto.scheduledAt(), blankToNull(dto.location()),
                 blankToNull(dto.notes()), clock.instant());
+        // η συνέντευξη γράφεται πρώτα, ώστε η ειδοποίηση να δείχνει σε αυτήν
+        applicationRepository.flush();
+        notifier.statusChanged(application, interview);
         return done(application, Side.COMPANY, "interview scheduled");
     }
 
@@ -184,6 +191,7 @@ public class ApplicationService implements IApplicationService {
         long openOffers = applicationRepository.countByPostingAndStatus(posting, ApplicationStatus.OFFERED);
 
         application.makeOffer(profile, hired, openOffers, comment);
+        notifier.statusChanged(application, null);
         return done(application, Side.COMPANY, "offered");
     }
 
@@ -195,6 +203,7 @@ public class ApplicationService implements IApplicationService {
         RecruiterProfile profile = requireProfile(actor);
         Application application = companyApplication(uuid, profile);
         application.reject(profile, comment);
+        notifier.statusChanged(application, null);
         return done(application, Side.COMPANY, "rejected");
     }
 
@@ -209,9 +218,11 @@ public class ApplicationService implements IApplicationService {
         long hired = applicationRepository.countByPostingAndStatus(posting, ApplicationStatus.HIRED) + 1;
 
         application.acceptOffer(actor, comment);
+        notifier.statusChanged(application, null);
         posting.refreshAvailability(hired);
         if (hired >= posting.getOpenings()) {
             rejectRemainingApplications(posting);
+            notifier.postingFilled(posting);
         }
         return done(application, Side.CANDIDATE, "accepted the offer");
     }
@@ -223,6 +234,7 @@ public class ApplicationService implements IApplicationService {
         Application application = candidateApplication(uuid, actor);
         lockPosting(application);
         application.declineOffer(actor, comment);
+        notifier.statusChanged(application, null);
         return done(application, Side.CANDIDATE, "declined the offer");
     }
 
@@ -232,6 +244,7 @@ public class ApplicationService implements IApplicationService {
             throws EntityNotFoundException, EntityNotAuthorizedException, EntityInvalidStateException {
         Application application = candidateApplication(uuid, actor);
         application.withdraw(actor, comment);
+        notifier.statusChanged(application, null);
         return done(application, Side.CANDIDATE, "withdrawn");
     }
 
@@ -280,8 +293,10 @@ public class ApplicationService implements IApplicationService {
     }
 
     private void rejectRemainingApplications(JobPosting posting) {
-        applicationRepository.findAllByPostingAndStatusIn(posting, ApplicationStatus.ACTIVE)
-                .forEach(Application::rejectBecausePositionFilled);
+        for (Application application : applicationRepository.findAllByPostingAndStatusIn(posting, ApplicationStatus.ACTIVE)) {
+            application.rejectBecausePositionFilled();
+            notifier.closedBecauseFilled(application);
+        }
         log.info("Job posting uuid={} is filled; remaining applications rejected", posting.getUuid());
     }
 

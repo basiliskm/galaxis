@@ -18,7 +18,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AccountEraser {
     private static final List<String> OWN_ROWS = List.of(
-            "user_log", "user_identities", "user_technologies", "user_job_categories", "user_roles",
+            "notifications", "user_log", "user_identities", "user_technologies", "user_job_categories", "user_roles",
             "recruiter_profiles", "user_credentials", "user_details");
 
     private final EntityManager entityManager;

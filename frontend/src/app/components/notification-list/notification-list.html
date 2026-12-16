@@ -1,0 +1,38 @@
+@if (error(); as message) {
+  <div class="alert alert-warning m-2">{{ message }}</div>
+} @else if (!loaded()) {
+  <ul class="list-unstyled m-0" aria-hidden="true">
+    @for (i of [1, 2, 3]; track i) {
+      <li class="note-item skeleton"><span class="avatar"></span><span class="lines"><span></span><span></span></span></li>
+    }
+  </ul>
+} @else if (!notifications().length) {
+  <div class="list-empty">
+    <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+    <span>{{ 'notifications.none' | t }}</span>
+  </div>
+} @else {
+  <ul class="list-unstyled m-0">
+    @for (notification of notifications(); track notification.uuid) {
+      <li>
+        <button type="button" class="note-item" [class.unread]="!notification.read" (click)="picked.emit(notification)">
+          <span class="badge-wrap" aria-hidden="true">
+            @if (picture(notification); as src) {
+              <img class="avatar" [src]="src" alt="" />
+            } @else {
+              <span class="avatar avatar-icon"><span class="material-symbols-outlined">apartment</span></span>
+            }
+            <span class="type-icon material-symbols-outlined">{{ icon(notification) }}</span>
+          </span>
+          <span class="lines">
+            <span class="text">{{ center.text(notification) }}</span>
+            <span class="when">{{ when(notification.createdAt) }}</span>
+          </span>
+          @if (!notification.read) {
+            <span class="dot" role="img" [attr.aria-label]="'notifications.unreadMark' | t" [attr.title]="'notifications.unreadMark' | t"></span>
+          }
+        </button>
+      </li>
+    }
+  </ul>
+}

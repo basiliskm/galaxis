@@ -4,6 +4,8 @@ import gr.aueb.cf.galaxis.dto.ChatCompanyDTO;
 import gr.aueb.cf.galaxis.dto.ChatPersonDTO;
 import gr.aueb.cf.galaxis.dto.MessageFileDTO;
 import gr.aueb.cf.galaxis.dto.MessageReadOnlyDTO;
+import gr.aueb.cf.galaxis.dto.NotificationReadOnlyDTO;
+import gr.aueb.cf.galaxis.model.Notification;
 import gr.aueb.cf.galaxis.model.Message;
 import gr.aueb.cf.galaxis.dto.ApplicationReadOnlyDTO;
 import gr.aueb.cf.galaxis.dto.ApplicationRefDTO;
@@ -111,6 +113,25 @@ public class Mapper {
         return user.isDeleted() ? new ChatPersonDTO(user.getUuid().toString(), null, null)
                 : new ChatPersonDTO(user.getUuid().toString(), user.getFullName(),
                 FileStorageService.imageName(user.getAvatarPath()));
+    }
+
+    // Το όνομα του υποψηφίου πάει μόνο στην εταιρεία· ο υποψήφιος ξέρει ποιος είναι.
+    public NotificationReadOnlyDTO mapToNotificationReadOnlyDTO(Notification notification) {
+        JobPosting posting = notification.getPosting();
+        Application application = notification.getApplication();
+        boolean forCompany = application != null && !application.isCandidate(notification.getUser());
+        return new NotificationReadOnlyDTO(
+                notification.getUuid().toString(),
+                notification.getType().name(),
+                notification.getStatus() == null ? null : notification.getStatus().name(),
+                posting.getUuid().toString(),
+                posting.getTitle(),
+                mapToChatCompanyDTO(posting.getCompany()),
+                application == null ? null : application.getUuid().toString(),
+                forCompany ? mapToChatPersonDTO(application.getCandidate()) : null,
+                notification.getInterview() == null ? null : notification.getInterview().getScheduledAt(),
+                notification.getCreatedAt(),
+                notification.isRead());
     }
 
     public ChatCompanyDTO mapToChatCompanyDTO(Company company) {

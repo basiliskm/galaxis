@@ -1,0 +1,116 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+/* Ίδιο ύψος και περίγραμμα με το κουμπί της γλώσσας. */
+.bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.bell .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
+.bell-badge {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.5rem;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.3rem;
+  border-radius: 1rem;
+  background: var(--gx-accent);
+  color: var(--gx-navbar-bg);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--gx-navbar-bg);
+}
+
+/* Το συρτάρι ανοίγει προς τα κάτω, δεξιά στοιχισμένο με το κουμπί. */
+.note-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: min(34rem, calc(100dvh - 6rem));
+  border: 1px solid var(--gx-line);
+  border-radius: 0.75rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  box-shadow: 0 0.5rem 1.75rem rgb(0 0 0 / 22%);
+  transform-origin: top right;
+  animation: drawer 0.16s ease-out;
+}
+
+.panel-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.85rem 1rem 0.35rem;
+}
+
+.panel-title {
+  margin: 0;
+  color: var(--gx-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.panel-action {
+  padding: 0;
+  color: var(--gx-text-primary);
+  text-decoration: none;
+}
+
+.panel-action:hover {
+  text-decoration: underline;
+}
+
+.panel-list {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 0.3rem;
+}
+
+.panel-all {
+  padding: 0.65rem 1rem;
+  border-top: 1px solid var(--gx-line);
+  color: var(--gx-text-primary);
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+
+.panel-all:hover {
+  text-decoration: underline;
+}
+
+.panel-all:focus-visible {
+  outline: 2px solid var(--gx-text-primary);
+  outline-offset: -2px;
+}
+
+@keyframes drawer {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-panel {
+    animation: none;
+  }
+}
