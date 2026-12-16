@@ -42,6 +42,13 @@ public class ConversationParticipant extends AbstractEntity {
     @Column(name = "last_read_at", columnDefinition = "DATETIME(6)")
     private Instant lastReadAt;
 
+    // V34: τα μηνύματα ως εδώ κρίθηκαν για email· και πότε έφυγε το τελευταίο email της συνομιλίας.
+    @Column(name = "mail_checked_at", columnDefinition = "DATETIME(6)")
+    private Instant mailCheckedAt;
+
+    @Column(name = "mailed_at", columnDefinition = "DATETIME(6)")
+    private Instant mailedAt;
+
     ConversationParticipant(Conversation conversation, User user) {
         this.conversation = conversation;
         this.user = user;
@@ -59,6 +66,18 @@ public class ConversationParticipant extends AbstractEntity {
     public void readUpTo(Instant moment) {
         if (lastReadAt == null || moment.isAfter(lastReadAt)) {
             lastReadAt = moment;
+        }
+    }
+
+    // Μετά από ένα email, το επόμενο μόνο αφού διαβάσει τη συνομιλία: αλλιώς κάθε μήνυμα θα έφερνε άλλο ένα.
+    public boolean mayBeMailed() {
+        return mailedAt == null || (lastReadAt != null && lastReadAt.isAfter(mailedAt));
+    }
+
+    public void mailChecked(Instant now, boolean mailed) {
+        mailCheckedAt = now;
+        if (mailed) {
+            mailedAt = now;
         }
     }
 

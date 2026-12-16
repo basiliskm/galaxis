@@ -3,6 +3,7 @@ package gr.aueb.cf.galaxis.service;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
+import gr.aueb.cf.galaxis.dto.AccountPreferencesDTO;
 import gr.aueb.cf.galaxis.dto.AccountUpdateDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.model.User;
@@ -23,4 +24,6 @@ public interface IAccountService {
     CvDownload getCv(User viewer) throws EntityNotFoundException;
 
     UserReadOnlyDTO update(User viewer, AccountUpdateDTO dto) throws EntityNotFoundException, EntityInvalidArgumentException;
+
+    UserReadOnlyDTO changePreferences(User viewer, AccountPreferencesDTO dto) throws EntityNotFoundException;
 }

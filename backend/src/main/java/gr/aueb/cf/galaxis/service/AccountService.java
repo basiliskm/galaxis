@@ -4,6 +4,7 @@ import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.dto.AccountUpdateDTO;
+import gr.aueb.cf.galaxis.dto.AccountPreferencesDTO;
 import gr.aueb.cf.galaxis.dto.UserReadOnlyDTO;
 import gr.aueb.cf.galaxis.mapper.Mapper;
 import gr.aueb.cf.galaxis.model.CodeListValue;
@@ -46,6 +47,20 @@ public class AccountService implements IAccountService {
         User user = me(viewer);
         user.changeAvatar(uploadedFiles.replaceImage(user.getAvatarPath(), file, "Avatar"));
         log.info("Avatar changed for {}", user.getUuid());
+        return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));
+    }
+
+    @Override
+    @Transactional(rollbackFor = EntityNotFoundException.class)
+    public UserReadOnlyDTO changePreferences(User viewer, AccountPreferencesDTO dto) throws EntityNotFoundException {
+        User user = me(viewer);
+        if (dto.language() != null) {
+            user.changeLanguage(dto.language());
+        }
+        if (dto.emailNotifications() != null) {
+            user.changeEmailNotifications(dto.emailNotifications());
+            log.info("Email notifications {} for {}", dto.emailNotifications() ? "on" : "off", user.getUuid());
+        }
         return mapper.mapToUserReadOnlyDTO(userRepository.saveAndFlush(user));
     }
 

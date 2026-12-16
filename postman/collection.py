@@ -530,6 +530,19 @@ FOLDERS = [
         step('Nothing unread any more', 'GET', '/api/notifications/unread', auth=RECRUITER, check={'count': 0}),
         step('Administrators have no notifications', 'GET', '/api/notifications', auth=ADMIN, expect=403),
     ]),
+    ('17. Email notifications', 'What is still unread 5 minutes later, while the user is not in the app, also '
+                                'arrives by email, in the language of the user: the notifications that came together '
+                                'in one email, one per conversation until it is read. The emails leave from a job '
+                                'that runs every minute and are not part of this collection.', [
+        step('The language of the emails', 'PUT', '/api/account/preferences', auth=CANDIDATE,
+             body={'language': 'el'}, check={'emailNotifications': True},
+             description='The app sends it by itself when the user logs in or changes the language.'),
+        step('Turn the emails off', 'PUT', '/api/account/preferences', auth=CANDIDATE,
+             body={'emailNotifications': False}, check={'emailNotifications': False}),
+        step('And on again', 'PUT', '/api/account/preferences', auth=CANDIDATE,
+             body={'emailNotifications': True}, check={'emailNotifications': True}),
+        step('Only el or en', 'PUT', '/api/account/preferences', auth=CANDIDATE, expect=400, body={'language': 'fr'}),
+    ]),
 ]
 
 # Postman

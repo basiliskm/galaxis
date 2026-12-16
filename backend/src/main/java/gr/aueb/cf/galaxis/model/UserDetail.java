@@ -61,6 +61,13 @@ public class UserDetail extends AbstractEntity {
     @Column(name = "github_username", length = 39)
     private String githubUsername;
 
+    // Η γλώσσα των email (el / en): η τελευταία που διάλεξε στην εφαρμογή. Κενή = en.
+    @Column(name = "language", length = 2)
+    private String language;
+
+    @Column(name = "email_notifications", nullable = false)
+    private boolean emailNotifications = true;
+
     @Convert(converter = AccountStatusConverter.class)
     @Column(name = "active_id", nullable = false)
     private AccountStatus accountStatus;
@@ -92,6 +99,14 @@ public class UserDetail extends AbstractEntity {
 
     void changeGithubUsername(String githubUsername) {
         this.githubUsername = githubUsername;
+    }
+
+    void changeLanguage(String language) {
+        this.language = language;
+    }
+
+    void changeEmailNotifications(boolean emailNotifications) {
+        this.emailNotifications = emailNotifications;
     }
 
     void changeProfile(CodeListValue employmentStatus) {

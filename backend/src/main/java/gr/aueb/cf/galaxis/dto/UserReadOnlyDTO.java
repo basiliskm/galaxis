@@ -25,6 +25,8 @@ public record UserReadOnlyDTO(
         // Μόνο υποψήφιοι· ο σύνδεσμος είναι https://github.com/<githubUsername>.
         String githubUsername,
         // false: λογαριασμός από Google / GitHub χωρίς κωδικό· ο πρώτος ορίζεται χωρίς τον τωρινό.
-        boolean hasPassword
+        boolean hasPassword,
+        // Email για νέες αιτήσεις, αλλαγές κατάστασης και νέα μηνύματα (V34).
+        boolean emailNotifications
 ) {
 }

@@ -42,6 +42,24 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             GROUP BY m.conversation.id""")
     List<UnreadCount> countUnread(@Param("user") User user);
 
+    // V34: οι συμμετέχοντες με αδιάβαστο μήνυμα του άλλου, παλιότερο από το cutoff και όχι ακόμη κριμένο για email.
+    @Query("""
+            SELECT DISTINCT p.id
+            FROM Message m, ConversationParticipant p
+            WHERE p.conversation = m.conversation AND m.sender <> p.user AND p.muted = false AND m.createdAt <= :cutoff
+              AND (p.lastReadAt IS NULL OR m.createdAt > p.lastReadAt)
+              AND (p.clearedAt IS NULL OR m.createdAt > p.clearedAt)
+              AND (p.mailCheckedAt IS NULL OR m.createdAt > p.mailCheckedAt)""")
+    List<Long> findParticipantsToMail(@Param("cutoff") Instant cutoff);
+
+    // Τα μηνύματα του άλλου μετά από μια στιγμή, τα παλιότερα πρώτα.
+    @Query("""
+            SELECT m FROM Message m
+            WHERE m.conversation = :conversation AND m.sender <> :user AND m.createdAt > :after
+            ORDER BY m.createdAt ASC, m.id ASC""")
+    List<Message> findFromOtherAfter(@Param("conversation") Conversation conversation, @Param("user") User user,
+                                     @Param("after") Instant after);
+
     @Query("""
             SELECT COUNT(DISTINCT m.conversation.id)
             FROM Message m, ConversationParticipant p

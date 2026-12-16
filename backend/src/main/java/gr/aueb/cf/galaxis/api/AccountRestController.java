@@ -7,6 +7,7 @@ import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidArgumentException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityInvalidStateException;
 import gr.aueb.cf.galaxis.core.exceptions.EntityNotFoundException;
 import gr.aueb.cf.galaxis.core.exceptions.VerificationException;
+import gr.aueb.cf.galaxis.dto.AccountPreferencesDTO;
 import gr.aueb.cf.galaxis.dto.AccountUpdateDTO;
 import gr.aueb.cf.galaxis.dto.AuthenticationResponseDTO;
 import gr.aueb.cf.galaxis.dto.EmailChangeDTO;
@@ -66,6 +67,23 @@ public class AccountRestController {
                                                   @AuthenticationPrincipal User viewer)
             throws EntityNotFoundException, EntityInvalidArgumentException {
         return ResponseEntity.ok(accountService.update(viewer, dto));
+    }
+
+    @Operation(summary = "Change the preferences of the account: the language of the emails and the email notifications",
+            description = "Both are optional; what is left out stays as it is. The app sends the language by itself "
+                    + "when the user changes it or logs in. emailNotifications: emails for new applications, status "
+                    + "changes and new messages, sent 5 minutes later and only when still unread and the user is not "
+                    + "in the app.",
+            responses = {
+            @ApiResponse(responseCode = "200", description = "The account"),
+            @ApiResponse(responseCode = "400", description = "A language other than el or en",
+                    content = @Content(schema = @Schema(implementation = ErrorResponseDTO.class)))
+    })
+    @PutMapping("/preferences")
+    public ResponseEntity<UserReadOnlyDTO> changePreferences(@Valid @RequestBody AccountPreferencesDTO dto,
+                                                             @AuthenticationPrincipal User viewer)
+            throws EntityNotFoundException {
+        return ResponseEntity.ok(accountService.changePreferences(viewer, dto));
     }
 
     @Operation(summary = "Change the password",

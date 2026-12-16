@@ -73,7 +73,8 @@ public class Mapper {
                 user.getCv() == null ? null : user.getCv().fileName(),
                 user.getCv() == null ? null : user.getCv().sizeBytes(),
                 user.getGithubUsername(),
-                user.getCredential() != null && user.getCredential().hasPassword());
+                user.getCredential() != null && user.getCredential().hasPassword(),
+                user.wantsEmailNotifications());
     }
 
     public UserCompanyDTO mapToUserCompanyDTO(RecruiterProfile profile) {

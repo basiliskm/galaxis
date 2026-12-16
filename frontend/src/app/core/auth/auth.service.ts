@@ -6,6 +6,7 @@ import { Observable, filter, map, switchMap, take, takeWhile, tap, timer } from 
 
 import { environment } from '../../../environments/environment';
 import {
+  AccountPreferences,
   AccountUpdate,
   AuthResponse,
   EmployerRegisterRequest,
@@ -89,6 +90,11 @@ export class AuthService {
 
   updateAccount(request: AccountUpdate): Observable<User> {
     return this.http.put<User>(`${this.accountUrl}`, request).pipe(tap((user) => this.store(user)));
+  }
+
+  // Η γλώσσα των email και ο διακόπτης τους· ό,τι λείπει μένει όπως είναι.
+  changePreferences(preferences: AccountPreferences): Observable<User> {
+    return this.http.put<User>(`${this.accountUrl}/preferences`, preferences).pipe(tap((user) => this.store(user)));
   }
 
   uploadAvatar(file: File): Observable<User> {

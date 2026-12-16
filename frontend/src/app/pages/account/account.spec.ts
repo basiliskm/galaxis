@@ -196,4 +196,20 @@ describe('AccountPage', () => {
 
     expect(auth.changePassword).not.toHaveBeenCalled();
   });
+
+  it('turns the emails off and on for candidates and recruiters, not for the admin', () => {
+    const changePreferences = vi.fn((preferences: { emailNotifications?: boolean }) =>
+      of({ ...STEF, emailNotifications: preferences.emailNotifications }));
+    const { fixture, element } = render({ ...STEF, emailNotifications: true }, { changePreferences });
+    const toggle = element.querySelector<HTMLInputElement>('#emailNotifications')!;
+    expect(toggle.checked).toBe(true);
+
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(changePreferences).toHaveBeenCalledWith({ emailNotifications: false });
+    expect(element.querySelector('.account-emails [role="status"]')).toBeTruthy();
+
+    expect(render({ ...STEF, type: null, admin: true }).element.querySelector('#emailNotifications')).toBeNull();
+  });
 });

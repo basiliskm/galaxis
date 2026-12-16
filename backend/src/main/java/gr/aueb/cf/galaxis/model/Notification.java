@@ -61,6 +61,10 @@ public class Notification extends AbstractEntity {
     @Column(name = "read_at", columnDefinition = "DATETIME(6)")
     private Instant readAt;
 
+    // Πότε κρίθηκε για email (V34), είτε έφυγε είτε όχι.
+    @Column(name = "mail_checked_at", columnDefinition = "DATETIME(6)")
+    private Instant mailCheckedAt;
+
     private Notification(User user, NotificationType type, JobPosting posting, Application application,
                          ApplicationStatus status, Interview interview) {
         this.user = Objects.requireNonNull(user);
@@ -83,6 +87,10 @@ public class Notification extends AbstractEntity {
 
     public boolean isRead() {
         return readAt != null;
+    }
+
+    public void mailChecked(Instant now) {
+        mailCheckedAt = now;
     }
 
     public void markRead(Instant now) {

@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,6 +29,20 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     Optional<Notification> findByUuidAndUser(UUID uuid, User user);
 
     long countByUserAndReadAtIsNull(User user);
+
+    // V34: όσοι έχουν αδιάβαστη ειδοποίηση παλιότερη από το cutoff, που δεν έχει κριθεί ακόμη για email.
+    @Query("""
+            SELECT DISTINCT n.user.id FROM Notification n
+            WHERE n.readAt IS NULL AND n.mailCheckedAt IS NULL AND n.createdAt <= :cutoff""")
+    List<Long> findRecipientsToMail(@Param("cutoff") Instant cutoff);
+
+    // Όλες όσες δεν έχουν κριθεί, και οι νεότερες του cutoff: όσες έπεσαν μαζί φεύγουν σε ένα email.
+    @EntityGraph(attributePaths = { "user", "posting", "posting.company", "application", "application.candidate",
+            "interview" })
+    @Query("""
+            SELECT n FROM Notification n WHERE n.user.id = :userId AND n.mailCheckedAt IS NULL
+            ORDER BY n.createdAt ASC, n.id ASC""")
+    List<Notification> findNotMailCheckedOf(@Param("userId") Long userId);
 
     @Modifying
     // Μαζική αλλαγή χωρίς το auditing του JPA: το updated / updated_by τα γράφουμε εδώ.

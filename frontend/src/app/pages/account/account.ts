@@ -27,8 +27,8 @@ import { Busy } from '../../shared/busy';
 
 const MAX_CATEGORIES = 3;
 
-type Done = 'profile' | 'email' | 'password' | 'cv' | null;
-type Part = 'profile' | 'email' | 'password' | 'avatar' | 'cv';
+type Done = 'profile' | 'email' | 'password' | 'cv' | 'emails' | null;
+type Part = 'profile' | 'email' | 'password' | 'avatar' | 'cv' | 'emails';
 
 @Component({
   selector: 'app-account',
@@ -143,6 +143,21 @@ export class AccountPage {
         }
       },
       error: (error: unknown) => this.fail('profile', error),
+    });
+  }
+
+  // Email για αιτήσεις, καταστάσεις και μηνύματα (V34): μόνο υποψήφιοι και recruiters· ανοιχτά από προεπιλογή.
+  readonly mailable = computed(() => {
+    const type = this.auth.user()?.type;
+    return type === 'CANDIDATE' || type === 'RECRUITER';
+  });
+  readonly emailsOn = computed(() => this.auth.user()?.emailNotifications !== false);
+
+  toggleEmails(on: boolean): void {
+    this.start('emails');
+    this.auth.changePreferences({ emailNotifications: on }).subscribe({
+      next: () => this.finish('emails'),
+      error: (error) => this.fail('emails', error),
     });
   }
 

@@ -209,6 +209,31 @@ public class User extends AbstractEntity implements UserDetails {
         return details == null ? null : details.getEmploymentStatus();
     }
 
+    /** Η γλώσσα των email (el / en), ή null όσο δεν την ξέρουμε (τότε en). */
+    public String getLanguage() {
+        return details == null ? null : details.getLanguage();
+    }
+
+    public void changeLanguage(String language) {
+        if (!"el".equals(language) && !"en".equals(language)) {
+            throw new IllegalArgumentException("Language must be el or en");
+        }
+        if (details != null) {
+            details.changeLanguage(language);
+        }
+    }
+
+    /** Email για νέες αιτήσεις, αλλαγές κατάστασης και νέα μηνύματα (V34). Ο admin δεν έχει. */
+    public boolean wantsEmailNotifications() {
+        return details != null && details.isEmailNotifications();
+    }
+
+    public void changeEmailNotifications(boolean emailNotifications) {
+        if (details != null) {
+            details.changeEmailNotifications(emailNotifications);
+        }
+    }
+
     public List<CodeListValue> getJobCategories() {
         return jobCategories.stream()
                 .map(UserJobCategory::getJobCategory)

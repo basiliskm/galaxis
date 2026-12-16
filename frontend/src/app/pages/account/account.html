@@ -150,6 +150,27 @@
         </div>
       </section>
 
+        @if (mailable()) {
+        <section class="card account-emails" aria-labelledby="account-emails">
+          <div class="card-body p-4">
+            <h2 id="account-emails" class="h5 mb-3">{{ 'account.emails' | t }}</h2>
+            <div class="form-check form-switch">
+              <input id="emailNotifications" class="form-check-input" type="checkbox" role="switch"
+                     [checked]="emailsOn()" [disabled]="busy() === 'emails'"
+                     (change)="toggleEmails($any($event.target).checked)" />
+              <label class="form-check-label" for="emailNotifications">{{ 'account.emailsLabel' | t }}</label>
+            </div>
+            <p class="form-text mb-0 mt-2">{{ 'account.emailsHint' | t }}</p>
+            @if (error('emails'); as message) {
+              <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ message }}</div>
+            }
+            @if (done() === 'emails') {
+              <p class="gx-text-success small mt-2 mb-0" role="status">{{ (emailsOn() ? 'account.emailsOn' : 'account.emailsOff') | t }}</p>
+            }
+          </div>
+        </section>
+        }
+
         <section class="card account-password" aria-labelledby="account-password">
         <div class="card-body p-4">
           <h2 id="account-password" class="h5 mb-3">{{ (firstPassword() ? 'account.setPassword' : 'account.password') | t }}</h2>

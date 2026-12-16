@@ -27,6 +27,13 @@ export interface User {
   githubUsername?: string | null;
   // false: λογαριασμός από Google / GitHub χωρίς κωδικό· ο πρώτος ορίζεται χωρίς τον τωρινό.
   hasPassword?: boolean;
+  // Email για νέες αιτήσεις, αλλαγές κατάστασης και νέα μηνύματα (V34).
+  emailNotifications?: boolean;
+}
+
+export interface AccountPreferences {
+  language?: 'el' | 'en';
+  emailNotifications?: boolean;
 }
 
 export interface AccountUpdate {

@@ -77,6 +77,11 @@ public class ChatEvents {
                 open.forEach(emitter -> send(userId, emitter, SseEmitter.event().comment("ping"))));
     }
 
+    // «Μέσα στην εφαρμογή»: έστω μία ανοιχτή καρτέλα (V34: τότε δεν φεύγει email).
+    public boolean isOnline(Long userId) {
+        return openConnections(userId) > 0;
+    }
+
     int openConnections(Long userId) {
         Set<SseEmitter> open = emitters.get(userId);
         return open == null ? 0 : open.size();
